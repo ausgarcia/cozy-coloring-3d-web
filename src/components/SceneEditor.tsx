@@ -162,22 +162,7 @@ export function SceneEditor({ scene, onBack }: SceneEditorProps) {
     [colors, commitColors]
   );
 
-  const handleTapObject = useCallback(
-    (objectId: string | null) => {
-      setSelectedObjectId(objectId);
-      if (!objectId) return;
-      setDockMode('objects');
-
-      if (paintMode) {
-        applyColorToObject(objectId, activeColor);
-      } else if (colors[objectId]) {
-        setActiveColor(colors[objectId]);
-      }
-    },
-    [paintMode, activeColor, colors, applyColorToObject]
-  );
-
-  const recentTimerRef = useRef<number | null>(null);
+  const pendingRecentRef = useRef<{ objectId: string; color: string } | null>(null);
 
   const pushRecentColor = useCallback((hex: string) => {
     const normalized = hex.toUpperCase();
@@ -188,40 +173,47 @@ export function SceneEditor({ scene, onBack }: SceneEditorProps) {
     });
   }, []);
 
-  const scheduleRecentColor = useCallback(
-    (hex: string) => {
-      if (recentTimerRef.current !== null) {
-        window.clearTimeout(recentTimerRef.current);
-      }
-      recentTimerRef.current = window.setTimeout(() => {
-        pushRecentColor(hex);
-        recentTimerRef.current = null;
-      }, 380);
-    },
-    [pushRecentColor]
-  );
+  const flushPendingRecent = useCallback(() => {
+    const pending = pendingRecentRef.current;
+    if (!pending) return;
+    pendingRecentRef.current = null;
+    pushRecentColor(pending.color);
+  }, [pushRecentColor]);
 
   useEffect(() => {
     return () => {
-      if (recentTimerRef.current !== null) {
-        window.clearTimeout(recentTimerRef.current);
-      }
+      flushPendingRecent();
     };
-  }, []);
+  }, [flushPendingRecent]);
 
-  const handlePickObjectColor = useCallback(
-    (hex: string, immediateRecent = false) => {
-      setActiveColor(hex);
-      if (immediateRecent) {
-        pushRecentColor(hex);
-      } else {
-        scheduleRecentColor(hex);
+  const handleTapObject = useCallback(
+    (objectId: string | null) => {
+      if (pendingRecentRef.current && pendingRecentRef.current.objectId !== objectId) {
+        flushPendingRecent();
       }
-      if (selectedObjectId) {
-        applyColorToObject(selectedObjectId, hex);
+      setSelectedObjectId(objectId);
+      if (!objectId) return;
+      setDockMode('objects');
+
+      if (paintMode) {
+        applyColorToObject(objectId, activeColor);
+        pushRecentColor(activeColor);
+      } else if (colors[objectId]) {
+        setActiveColor(colors[objectId]);
       }
     },
-    [selectedObjectId, applyColorToObject, pushRecentColor, scheduleRecentColor]
+    [paintMode, activeColor, colors, applyColorToObject, flushPendingRecent, pushRecentColor]
+  );
+
+  const handlePickObjectColor = useCallback(
+    (hex: string) => {
+      setActiveColor(hex);
+      if (selectedObjectId) {
+        applyColorToObject(selectedObjectId, hex);
+        pendingRecentRef.current = { objectId: selectedObjectId, color: hex };
+      }
+    },
+    [selectedObjectId, applyColorToObject]
   );
 
   const handlePickLightColor = useCallback(
@@ -234,6 +226,9 @@ export function SceneEditor({ scene, onBack }: SceneEditorProps) {
 
   const handleUncolorSelected = useCallback(() => {
     if (!selectedObjectId || !colors[selectedObjectId]) return;
+    if (pendingRecentRef.current?.objectId === selectedObjectId) {
+      pendingRecentRef.current = null;
+    }
     const next = { ...colors };
     delete next[selectedObjectId];
     commitColors(next);
@@ -309,23 +304,14 @@ export function SceneEditor({ scene, onBack }: SceneEditorProps) {
   const handleSelectColor = useCallback(
     (hex: string) => {
       if (dockMode === 'objects') {
-        handlePickObjectColor(hex, false);
+        handlePickObjectColor(hex);
       } else {
         handlePickLightColor(hex);
       }
     },
     [dockMode, handlePickObjectColor, handlePickLightColor]
   );
-  const handleSelectSwatch = useCallback(
-    (hex: string) => {
-      if (dockMode === 'objects') {
-        handlePickObjectColor(hex, true);
-      } else {
-        handlePickLightColor(hex);
-      }
-    },
-    [dockMode, handlePickObjectColor, handlePickLightColor]
-  );
+  const handleSelectSwatch = handleSelectColor;
 
   const pickerTitle =
     dockMode === 'objects'
@@ -358,7 +344,15 @@ export function SceneEditor({ scene, onBack }: SceneEditorProps) {
       {/* Top Floating HUD */}
       <header className="editor-topbar">
         <div className="topbar-left">
-          <button type="button" className="pill-btn" onClick={onBack} aria-label="Back to scenes">
+          <button
+            type="button"
+            className="pill-btn"
+            onClick={() => {
+              flushPendingRecent();
+              onBack();
+            }}
+            aria-label="Back to scenes"
+          >
             <ArrowLeft size={16} />
             <span className="hide-xs">Scenes</span>
           </button>
@@ -420,7 +414,10 @@ export function SceneEditor({ scene, onBack }: SceneEditorProps) {
           title={pickerTitle}
           color={currentDockColor}
           onChange={handleSelectColor}
-          onClose={() => setCustomPickerOpen(false)}
+          onClose={() => {
+            flushPendingRecent();
+            setCustomPickerOpen(false);
+          }}
         />
       )}
 
@@ -449,6 +446,7 @@ export function SceneEditor({ scene, onBack }: SceneEditorProps) {
               aria-selected={dockMode === 'lights'}
               className={`mode-pill ${dockMode === 'lights' ? 'active' : ''}`}
               onClick={() => {
+                flushPendingRecent();
                 setDockMode('lights');
                 setCustomPickerOpen(false);
               }}

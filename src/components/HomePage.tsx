@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Palette, Sparkles } from 'lucide-react';
 import { SCENES } from '../scenes';
 import { renderSceneSnapshots } from '../scenes/renderSnapshot';
 import { getCompletionStats, loadSceneProgress } from '../storage';
@@ -38,20 +37,16 @@ export function HomePage({ onSelectScene }: HomePageProps) {
 
   return (
     <div className="home-page">
-      <header className="home-header">
-        <div className="home-brand">
-          <div className="home-logo">
-            <Palette size={22} />
-          </div>
-          <div>
-            <h1>CozyColoring3D</h1>
-            <p className="home-tagline">Tap objects to paint, and sculpt the room&apos;s light.</p>
-          </div>
+      <header className="home-header-b">
+        <div className="home-b-title-row">
+          <img src="/icon.svg" alt="" className="home-app-icon sm" />
+          <h1>CozyColoring3D</h1>
         </div>
-
-        <div className="overall-pill" title="Overall coloring progress across all scenes">
-          <Sparkles size={15} />
-          <span>{overallPercent}% colored overall</span>
+        <div className="home-b-progress">
+          <div className="home-b-track">
+            <div className="home-b-fill" style={{ width: `${overallPercent}%` }} />
+          </div>
+          <span className="home-b-pct">{overallPercent}% colored</span>
         </div>
       </header>
 

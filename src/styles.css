@@ -1267,3 +1267,64 @@ button {
   border-radius: 12px 15px 11px 14px / 14px 11px 15px 12px;
   border: 2px dashed rgba(255, 248, 235, 0.56);
 }
+
+/* Home Page Centered Storybook Header */
+.home-app-icon.sm {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+.home-header-b {
+  max-width: 1080px;
+  margin: 0 auto 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 8px 10px;
+  border-bottom: 1.5px dashed var(--stitch);
+}
+
+.home-b-title-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.home-b-title-row h1 {
+  font-size: 1.32rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.home-b-progress {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  max-width: 240px;
+}
+
+.home-b-track {
+  flex: 1;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 245, 230, 0.12);
+  overflow: hidden;
+}
+
+.home-b-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent), var(--accent-strong));
+}
+
+.home-b-pct {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
