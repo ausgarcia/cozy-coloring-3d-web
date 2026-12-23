@@ -81,13 +81,20 @@ jobs:
           name: cozy-coloring-3d-apk
           path: cozy-coloring-3d-*.apk
 
-      - name: Publish GitHub Prerelease
+      - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="${GITHUB_REF_NAME}"
-          gh release create "${TAG}" "cozy-coloring-3d-${TAG}.apk" \
-            --prerelease \
-            --title "CozyColoring3D ${TAG}" \
-            --notes "Installable Android APK prerelease of CozyColoring3D (Three.js + Capacitor)."
+          if [[ "${TAG}" == *-* ]]; then
+            gh release create "${TAG}" "cozy-coloring-3d-${TAG}.apk" \
+              --prerelease \
+              --title "CozyColoring3D ${TAG}" \
+              --notes "Installable Android APK prerelease of CozyColoring3D (Three.js + Capacitor)."
+          else
+            gh release create "${TAG}" "cozy-coloring-3d-${TAG}.apk" \
+              --latest \
+              --title "CozyColoring3D ${TAG}" \
+              --notes "Installable Android APK release of CozyColoring3D (Three.js + Capacitor)."
+          fi

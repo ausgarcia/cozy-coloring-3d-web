@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   Compass,
@@ -17,6 +17,7 @@ import { COLOR_PALETTES, LIGHT_COLOR_PALETTES, LIGHTING_PRESETS } from '../data/
 import { getCompletionStats, loadSceneProgress, saveSceneProgress } from '../storage';
 import type { LightingSettings, SceneDefinition } from '../types';
 import { ColorPickerPopover } from './ColorPickerPopover';
+import { ConfettiBurst } from './ConfettiBurst';
 import { ThreeViewport } from './ThreeViewport';
 
 interface SceneEditorProps {
@@ -75,6 +76,14 @@ function getInitialLightPalette(): string {
   return LIGHT_COLOR_PALETTES[0].id;
 }
 
+function getInitialCelebrate(): boolean {
+  try {
+    return new URLSearchParams(window.location.search).get('celebrate') === '1';
+  } catch {
+    return false;
+  }
+}
+
 export function SceneEditor({ scene, onBack }: SceneEditorProps) {
   const initial = useMemo(() => loadSceneProgress(scene), [scene]);
 
@@ -89,6 +98,7 @@ export function SceneEditor({ scene, onBack }: SceneEditorProps) {
   const [paintMode, setPaintMode] = useState<boolean>(false);
   const [customPickerOpen, setCustomPickerOpen] = useState<boolean>(false);
   const [confirmReset, setConfirmReset] = useState<ConfirmResetKind>(getInitialConfirmKind);
+  const [celebrating, setCelebrating] = useState<boolean>(getInitialCelebrate);
   const [resetViewNonce, setResetViewNonce] = useState<number>(0);
 
   // Undo / Redo stacks for object colors
@@ -197,6 +207,18 @@ export function SceneEditor({ scene, onBack }: SceneEditorProps) {
   }, [history, historyIndex]);
 
   const stats = useMemo(() => getCompletionStats(scene, colors), [scene, colors]);
+  const prevPercentRef = useRef<number>(stats.percent);
+
+  useEffect(() => {
+    if (prevPercentRef.current < 100 && stats.percent === 100) {
+      setCelebrating(true);
+    }
+    prevPercentRef.current = stats.percent;
+  }, [stats.percent]);
+
+  const handleCelebrationDone = useCallback(() => {
+    setCelebrating(false);
+  }, []);
   const selectedMeta = useMemo(
     () => scene.objects.find((o) => o.id === selectedObjectId) ?? null,
     [scene.objects, selectedObjectId]
@@ -583,6 +605,15 @@ export function SceneEditor({ scene, onBack }: SceneEditorProps) {
           </div>
         )}
       </footer>
+
+      <ConfettiBurst active={celebrating} onComplete={handleCelebrationDone} />
+
+      {celebrating && (
+        <div className="celebration-toast" role="status" aria-live="polite">
+          <Sparkles size={16} />
+          <span>{scene.name} — 100% colored!</span>
+        </div>
+      )}
 
       {confirmReset && (
         <div

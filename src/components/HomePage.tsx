@@ -85,16 +85,11 @@ export function HomePage({ onSelectScene }: HomePageProps) {
 
               <div className="scene-card-body">
                 <div className="scene-card-title-row">
-                  <div>
-                    <h2>{scene.name}</h2>
-                    <span className="scene-card-subtitle">{scene.subtitle}</span>
-                  </div>
+                  <h2>{scene.name}</h2>
                   <span className={`percent-badge ${stats.percent === 100 ? 'complete' : ''}`}>
                     {stats.percent}%
                   </span>
                 </div>
-
-                <p className="scene-card-desc">{scene.description}</p>
 
                 <div className="progress-track" aria-label={`${stats.percent}% colored`}>
                   <div className="progress-fill" style={{ width: `${stats.percent}%` }} />
@@ -102,7 +97,7 @@ export function HomePage({ onSelectScene }: HomePageProps) {
 
                 <div className="scene-card-footer">
                   <span className="object-count">
-                    {stats.colored} / {stats.total} objects colored
+                    {stats.colored} / {stats.total} colored
                   </span>
                   <span className="card-cta">
                     {stats.colored === 0 ? 'Start coloring' : stats.percent === 100 ? 'Admire & edit' : 'Continue'}
