@@ -3,7 +3,7 @@ import type { ColorPalette, LightingPreset } from '../types';
 export const COLOR_PALETTES: ColorPalette[] = [
   {
     id: 'warm-cottage',
-    name: 'Warm Cottage',
+    name: 'Cottage',
     colors: [
       '#E6CCB2',
       '#DDB892',
@@ -19,7 +19,7 @@ export const COLOR_PALETTES: ColorPalette[] = [
   },
   {
     id: 'matcha-clay',
-    name: 'Matcha & Clay',
+    name: 'Matcha',
     colors: [
       '#D8E2DC',
       '#A3B18A',
@@ -35,7 +35,7 @@ export const COLOR_PALETTES: ColorPalette[] = [
   },
   {
     id: 'pastel-dream',
-    name: 'Pastel Dream',
+    name: 'Pastel',
     colors: [
       '#FFD6E0',
       '#FFEF9F',
@@ -51,7 +51,7 @@ export const COLOR_PALETTES: ColorPalette[] = [
   },
   {
     id: 'terracotta-dusk',
-    name: 'Terracotta Dusk',
+    name: 'Dusk',
     colors: [
       '#F6BD60',
       '#F5CAC3',
@@ -67,7 +67,7 @@ export const COLOR_PALETTES: ColorPalette[] = [
   },
   {
     id: 'night-cafe',
-    name: 'Night Cafe',
+    name: 'Cafe',
     colors: [
       '#2B2D42',
       '#4A4E69',

@@ -198,11 +198,12 @@ export function SceneEditor({ scene, onBack }: SceneEditorProps) {
           </button>
           <button
             type="button"
-            className={`pill-btn ${lightingOpen ? 'active' : ''}`}
+            className={`pill-btn lights-btn ${lightingOpen ? 'active' : ''}`}
             onClick={() => setLightingOpen((v) => !v)}
+            title="Lighting Studio"
           >
             <Sun size={16} />
-            <span>Lights</span>
+            <span className="hide-xs">Lights</span>
           </button>
         </div>
       </header>
@@ -240,8 +241,8 @@ export function SceneEditor({ scene, onBack }: SceneEditorProps) {
             ) : (
               <span className="selection-hint">
                 {paintMode
-                  ? 'Paint mode on — tap any object to apply this color'
-                  : 'Tap any object to select it, then pick a color'}
+                  ? 'Paint mode on — tap objects'
+                  : 'Tap an object to color'}
               </span>
             )}
           </div>
@@ -285,7 +286,7 @@ export function SceneEditor({ scene, onBack }: SceneEditorProps) {
           ))}
         </div>
 
-        <div className="swatch-row">
+        <div className="swatch-grid">
           <button
             type="button"
             className={`custom-color-trigger ${customPickerOpen ? 'active' : ''}`}
@@ -296,22 +297,20 @@ export function SceneEditor({ scene, onBack }: SceneEditorProps) {
             <span className="custom-label">Custom</span>
           </button>
 
-          <div className="swatches-scroll">
-            {activePalette.colors.map((hex) => {
-              const isSelected = activeColor.toLowerCase() === hex.toLowerCase();
-              return (
-                <button
-                  key={hex}
-                  type="button"
-                  className={`swatch-btn ${isSelected ? 'selected' : ''}`}
-                  style={{ backgroundColor: hex }}
-                  onClick={() => handlePickColor(hex)}
-                  aria-label={`Set color ${hex}`}
-                  title={hex}
-                />
-              );
-            })}
-          </div>
+          {activePalette.colors.map((hex) => {
+            const isSelected = activeColor.toLowerCase() === hex.toLowerCase();
+            return (
+              <button
+                key={hex}
+                type="button"
+                className={`swatch-btn ${isSelected ? 'selected' : ''}`}
+                style={{ backgroundColor: hex }}
+                onClick={() => handlePickColor(hex)}
+                aria-label={`Set color ${hex}`}
+                title={hex}
+              />
+            );
+          })}
         </div>
       </footer>
     </div>

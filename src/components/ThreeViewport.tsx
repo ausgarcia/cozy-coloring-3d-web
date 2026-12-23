@@ -358,7 +358,7 @@ export function ThreeViewport({
       const w = container.clientWidth || window.innerWidth;
       const h = container.clientHeight || window.innerHeight;
       const newAspect = w / h;
-      const portraitAdjust = newAspect < 0.85 ? frustumSize / Math.max(newAspect, 0.58) : frustumSize;
+      const portraitAdjust = newAspect < 0.85 ? (frustumSize * 1.12) / Math.max(newAspect, 0.54) : frustumSize;
       camera.left = (-portraitAdjust * newAspect) / 2;
       camera.right = (portraitAdjust * newAspect) / 2;
       camera.top = portraitAdjust / 2;
