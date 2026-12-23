@@ -81,6 +81,22 @@ export const COLOR_PALETTES: ColorPalette[] = [
       '#FFF3B0',
     ],
   },
+  {
+    id: 'grayscale',
+    name: 'Gray',
+    colors: [
+      '#FFFFFF',
+      '#EAECEF',
+      '#D1D5DB',
+      '#B0B6BF',
+      '#8E95A2',
+      '#6E7480',
+      '#505560',
+      '#383C45',
+      '#24272E',
+      '#14161A',
+    ],
+  },
 ];
 
 export const LIGHT_COLOR_PALETTES: ColorPalette[] = [

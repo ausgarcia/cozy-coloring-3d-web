@@ -143,9 +143,20 @@ export function ColorPickerPopover({
     >
       <div className="picker-header">
         <span className="picker-title">{title}</span>
-        <button type="button" className="icon-btn subtle" onClick={onClose} aria-label="Close color picker">
-          <X size={15} />
-        </button>
+        <div className="picker-header-controls">
+          <span className="picker-preview" style={{ backgroundColor: currentHex }} />
+          <input
+            type="text"
+            className="picker-hex-input"
+            value={hexInput}
+            maxLength={7}
+            onChange={(e) => handleHexChange(e.target.value)}
+            aria-label="Hex color code"
+          />
+          <button type="button" className="icon-btn subtle picker-close-btn" onClick={onClose} aria-label="Close color picker">
+            <X size={14} />
+          </button>
+        </div>
       </div>
 
       {/* 2D Saturation / Brightness Gradient Chart */}
@@ -193,19 +204,6 @@ export function ColorPickerPopover({
             left: `${(hsv.h / 360) * 100}%`,
             backgroundColor: pureHueHex,
           }}
-        />
-      </div>
-
-      {/* Live preview + Hex input */}
-      <div className="picker-footer">
-        <span className="picker-preview" style={{ backgroundColor: currentHex }} />
-        <input
-          type="text"
-          className="picker-hex-input"
-          value={hexInput}
-          maxLength={7}
-          onChange={(e) => handleHexChange(e.target.value)}
-          aria-label="Hex color code"
         />
       </div>
     </div>

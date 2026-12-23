@@ -14,8 +14,14 @@ import {
   Undo2,
 } from 'lucide-react';
 import { COLOR_PALETTES, LIGHT_COLOR_PALETTES, LIGHTING_PRESETS } from '../data/palettes';
-import { getCompletionStats, loadSceneProgress, saveSceneProgress } from '../storage';
-import type { LightingSettings, SceneDefinition } from '../types';
+import {
+  getCompletionStats,
+  loadRecentColors,
+  loadSceneProgress,
+  saveRecentColors,
+  saveSceneProgress,
+} from '../storage';
+import type { ColorPalette, LightingSettings, SceneDefinition } from '../types';
 import { ColorPickerPopover } from './ColorPickerPopover';
 import { ConfettiBurst } from './ConfettiBurst';
 import { ThreeViewport } from './ThreeViewport';
@@ -84,6 +90,24 @@ function getInitialCelebrate(): boolean {
   }
 }
 
+function getInitialObjectPalette(): string {
+  try {
+    const p = new URLSearchParams(window.location.search).get('palette');
+    if (p === 'recent' || (p && COLOR_PALETTES.some((pal) => pal.id === p))) return p;
+  } catch {
+    // ignore
+  }
+  return COLOR_PALETTES[0].id;
+}
+
+function getInitialCustomOpen(): boolean {
+  try {
+    return new URLSearchParams(window.location.search).get('custom') === '1';
+  } catch {
+    return false;
+  }
+}
+
 export function SceneEditor({ scene, onBack }: SceneEditorProps) {
   const initial = useMemo(() => loadSceneProgress(scene), [scene]);
 
@@ -92,11 +116,12 @@ export function SceneEditor({ scene, onBack }: SceneEditorProps) {
   const [dockMode, setDockMode] = useState<DockMode>(getInitialDockMode);
   const [selectedObjectId, setSelectedObjectId] = useState<string | null>(null);
   const [activeColor, setActiveColor] = useState<string>(COLOR_PALETTES[0].colors[5]);
-  const [activePaletteId, setActivePaletteId] = useState<string>(COLOR_PALETTES[0].id);
+  const [activePaletteId, setActivePaletteId] = useState<string>(getInitialObjectPalette);
+  const [recentColors, setRecentColors] = useState<string[]>(() => loadRecentColors());
   const [activeLightTarget, setActiveLightTarget] = useState<LightTarget>('sun');
   const [activeLightPaletteId, setActiveLightPaletteId] = useState<string>(getInitialLightPalette);
   const [paintMode, setPaintMode] = useState<boolean>(false);
-  const [customPickerOpen, setCustomPickerOpen] = useState<boolean>(false);
+  const [customPickerOpen, setCustomPickerOpen] = useState<boolean>(getInitialCustomOpen);
   const [confirmReset, setConfirmReset] = useState<ConfirmResetKind>(getInitialConfirmKind);
   const [celebrating, setCelebrating] = useState<boolean>(getInitialCelebrate);
   const [resetViewNonce, setResetViewNonce] = useState<number>(0);
@@ -152,14 +177,51 @@ export function SceneEditor({ scene, onBack }: SceneEditorProps) {
     [paintMode, activeColor, colors, applyColorToObject]
   );
 
-  const handlePickObjectColor = useCallback(
+  const recentTimerRef = useRef<number | null>(null);
+
+  const pushRecentColor = useCallback((hex: string) => {
+    const normalized = hex.toUpperCase();
+    setRecentColors((prev) => {
+      const next = [normalized, ...prev.filter((c) => c.toUpperCase() !== normalized)].slice(0, 10);
+      saveRecentColors(next);
+      return next;
+    });
+  }, []);
+
+  const scheduleRecentColor = useCallback(
     (hex: string) => {
+      if (recentTimerRef.current !== null) {
+        window.clearTimeout(recentTimerRef.current);
+      }
+      recentTimerRef.current = window.setTimeout(() => {
+        pushRecentColor(hex);
+        recentTimerRef.current = null;
+      }, 380);
+    },
+    [pushRecentColor]
+  );
+
+  useEffect(() => {
+    return () => {
+      if (recentTimerRef.current !== null) {
+        window.clearTimeout(recentTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handlePickObjectColor = useCallback(
+    (hex: string, immediateRecent = false) => {
       setActiveColor(hex);
+      if (immediateRecent) {
+        pushRecentColor(hex);
+      } else {
+        scheduleRecentColor(hex);
+      }
       if (selectedObjectId) {
         applyColorToObject(selectedObjectId, hex);
       }
     },
-    [selectedObjectId, applyColorToObject]
+    [selectedObjectId, applyColorToObject, pushRecentColor, scheduleRecentColor]
   );
 
   const handlePickLightColor = useCallback(
@@ -223,9 +285,16 @@ export function SceneEditor({ scene, onBack }: SceneEditorProps) {
     () => scene.objects.find((o) => o.id === selectedObjectId) ?? null,
     [scene.objects, selectedObjectId]
   );
+  const objectPalettes: ColorPalette[] = useMemo(
+    () => [
+      { id: 'recent', name: 'Recent', colors: recentColors },
+      ...COLOR_PALETTES,
+    ],
+    [recentColors]
+  );
   const activeObjectPalette = useMemo(
-    () => COLOR_PALETTES.find((p) => p.id === activePaletteId) ?? COLOR_PALETTES[0],
-    [activePaletteId]
+    () => objectPalettes.find((p) => p.id === activePaletteId) ?? objectPalettes[1],
+    [objectPalettes, activePaletteId]
   );
   const activeLightPalette = useMemo(
     () =>
@@ -235,9 +304,28 @@ export function SceneEditor({ scene, onBack }: SceneEditorProps) {
 
   const currentLightColor = lighting[LIGHT_TARGET_COLOR_KEY[activeLightTarget]];
   const currentDockColor = dockMode === 'objects' ? activeColor : currentLightColor;
-  const currentPalettes = dockMode === 'objects' ? COLOR_PALETTES : LIGHT_COLOR_PALETTES;
+  const currentPalettes = dockMode === 'objects' ? objectPalettes : LIGHT_COLOR_PALETTES;
   const currentPalette = dockMode === 'objects' ? activeObjectPalette : activeLightPalette;
-  const handleSelectColor = dockMode === 'objects' ? handlePickObjectColor : handlePickLightColor;
+  const handleSelectColor = useCallback(
+    (hex: string) => {
+      if (dockMode === 'objects') {
+        handlePickObjectColor(hex, false);
+      } else {
+        handlePickLightColor(hex);
+      }
+    },
+    [dockMode, handlePickObjectColor, handlePickLightColor]
+  );
+  const handleSelectSwatch = useCallback(
+    (hex: string) => {
+      if (dockMode === 'objects') {
+        handlePickObjectColor(hex, true);
+      } else {
+        handlePickLightColor(hex);
+      }
+    },
+    [dockMode, handlePickObjectColor, handlePickLightColor]
+  );
 
   const pickerTitle =
     dockMode === 'objects'
@@ -326,16 +414,18 @@ export function SceneEditor({ scene, onBack }: SceneEditorProps) {
         </div>
       </header>
 
+      {/* Full-width top Custom Color Picker so 3D diorama stays clear */}
+      {customPickerOpen && (
+        <ColorPickerPopover
+          title={pickerTitle}
+          color={currentDockColor}
+          onChange={handleSelectColor}
+          onClose={() => setCustomPickerOpen(false)}
+        />
+      )}
+
       {/* Unified Bottom Coloring & Lighting Dock */}
       <footer className="color-dock">
-        {customPickerOpen && (
-          <ColorPickerPopover
-            title={pickerTitle}
-            color={currentDockColor}
-            onChange={handleSelectColor}
-            onClose={() => setCustomPickerOpen(false)}
-          />
-        )}
 
         {/* Mode switch (Objects vs Lights) + contextual actions */}
         <div className="dock-top-row">
@@ -510,12 +600,15 @@ export function SceneEditor({ scene, onBack }: SceneEditorProps) {
                 type="button"
                 className={`swatch-btn ${isSelected ? 'selected' : ''}`}
                 style={{ backgroundColor: hex }}
-                onClick={() => handleSelectColor(hex)}
+                onClick={() => handleSelectSwatch(hex)}
                 aria-label={`Set color ${hex}`}
                 title={hex}
               />
             );
           })}
+          {Array.from({ length: Math.max(0, 10 - currentPalette.colors.length) }).map((_, i) => (
+            <span key={`empty-${i}`} className="swatch-empty" aria-hidden="true" />
+          ))}
         </div>
 
         {/* Compact lighting sliders / presets when Lights tab is active */}

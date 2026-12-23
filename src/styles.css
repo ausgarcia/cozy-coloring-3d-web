@@ -684,22 +684,25 @@ button {
   z-index: 15;
 }
 
-/* Custom HSV Gradient Color Picker Popover */
+/* Custom HSV Gradient Color Picker (compact full-width top sheet so 3D scene stays clear) */
 .color-picker-popover {
   position: absolute;
-  left: 0;
-  bottom: calc(100% + 10px);
-  width: min(300px, 100%);
+  top: max(50px, calc(env(safe-area-inset-top) + 42px));
+  left: 10px;
+  right: 10px;
+  width: auto;
+  max-width: 520px;
+  margin: 0 auto;
   background: var(--surface-strong);
   backdrop-filter: blur(22px);
   -webkit-backdrop-filter: blur(22px);
   border: var(--border-width) solid var(--border);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow);
-  padding: 14px;
+  padding: 9px 12px 10px;
   display: flex;
   flex-direction: column;
-  gap: 11px;
+  gap: 7px;
   z-index: 25;
 }
 
@@ -707,17 +710,33 @@ button {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
 }
 
 .picker-title {
-  font-size: 0.92rem;
+  font-size: 0.84rem;
   font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.picker-header-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.picker-close-btn {
+  width: 26px !important;
+  height: 26px !important;
 }
 
 .sv-chart {
   position: relative;
   width: 100%;
-  height: 150px;
+  height: 76px;
   border-radius: var(--radius-md);
   overflow: hidden;
   touch-action: none;
@@ -751,7 +770,7 @@ button {
 .hue-slider {
   position: relative;
   width: 100%;
-  height: 18px;
+  height: 15px;
   border-radius: 999px;
   background: linear-gradient(
     90deg,
@@ -771,8 +790,8 @@ button {
 .hue-thumb {
   position: absolute;
   top: 50%;
-  width: 22px;
-  height: 22px;
+  width: 19px;
+  height: 19px;
   border-radius: 50%;
   border: 2.5px solid #ffffff;
   box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.45), 0 2px 8px rgba(0, 0, 0, 0.45);
@@ -780,32 +799,25 @@ button {
   pointer-events: none;
 }
 
-.picker-footer {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
 .picker-preview {
-  width: 34px;
-  height: 34px;
-  border-radius: var(--radius-md);
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
   border: 1.5px solid var(--border);
   flex-shrink: 0;
 }
 
 .picker-hex-input {
-  flex: 1;
-  min-width: 0;
-  height: 34px;
-  border-radius: var(--radius-md);
+  width: 82px;
+  height: 26px;
+  border-radius: 8px;
   border: var(--border-width) solid var(--border);
   background: var(--surface-elevated);
   color: var(--text);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.85rem;
+  font-size: 0.78rem;
   font-weight: 600;
-  padding: 0 10px;
+  padding: 0 7px;
   outline: none;
 }
 
@@ -996,19 +1008,20 @@ button {
   box-shadow: var(--btn-shadow);
 }
 
-/* 5 compact palette pills fitted cleanly across the full width with zero horizontal scroll */
+/* Compact palette pills fitted cleanly across the full width with zero horizontal scroll */
 .palette-tabs {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 5px;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 3px;
 }
 
 .palette-tab {
   border: 1.5px solid transparent;
   background: rgba(255, 240, 220, 0.06);
-  padding: 5px 2px;
+  padding: 5px 1px;
   border-radius: var(--radius-pill);
-  font-size: 0.76rem;
+  font-size: 0.69rem;
   font-weight: 600;
   color: var(--text-muted);
   text-align: center;
@@ -1021,6 +1034,15 @@ button {
   background: var(--accent-soft);
   border-color: var(--accent);
   color: var(--text);
+}
+
+.swatch-empty {
+  width: 100%;
+  height: 36px;
+  border-radius: var(--radius-swatch);
+  border: 1.5px dashed var(--stitch);
+  background: rgba(255, 240, 220, 0.03);
+  pointer-events: none;
 }
 
 /* Symmetrical 6x2 grid: 2-col Custom button + 10 palette swatches, zero horizontal scroll */

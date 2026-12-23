@@ -2,6 +2,8 @@ import { Preferences } from '@capacitor/preferences';
 import type { LightingSettings, SceneDefinition, SceneProgress } from './types';
 
 const STORAGE_KEY = 'cozy-coloring-3d:progress:v1';
+const RECENT_COLORS_KEY = 'cozy-coloring-3d:recent-colors:v1';
+const MAX_RECENT_COLORS = 10;
 
 type ProgressStore = Record<string, SceneProgress>;
 
@@ -14,15 +16,52 @@ export async function hydrateProgressStorage(): Promise<void> {
     const { value: nativeRaw } = await Preferences.get({ key: STORAGE_KEY });
     if (nativeRaw) {
       localStorage.setItem(STORAGE_KEY, nativeRaw);
-      return;
+    } else {
+      const localRaw = localStorage.getItem(STORAGE_KEY);
+      if (localRaw) {
+        await Preferences.set({ key: STORAGE_KEY, value: localRaw });
+      }
     }
-    const localRaw = localStorage.getItem(STORAGE_KEY);
-    if (localRaw) {
-      await Preferences.set({ key: STORAGE_KEY, value: localRaw });
+
+    const { value: nativeRecent } = await Preferences.get({ key: RECENT_COLORS_KEY });
+    if (nativeRecent) {
+      localStorage.setItem(RECENT_COLORS_KEY, nativeRecent);
+    } else {
+      const localRecent = localStorage.getItem(RECENT_COLORS_KEY);
+      if (localRecent) {
+        await Preferences.set({ key: RECENT_COLORS_KEY, value: localRecent });
+      }
     }
   } catch {
     // Fall back gracefully to localStorage on web / restricted environments
   }
+}
+
+export function loadRecentColors(): string[] {
+  try {
+    const raw = localStorage.getItem(RECENT_COLORS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter((c): c is string => typeof c === 'string' && /^#[0-9a-fA-F]{6}$/.test(c))
+      .slice(0, MAX_RECENT_COLORS);
+  } catch {
+    return [];
+  }
+}
+
+export function saveRecentColors(colors: string[]): void {
+  const trimmed = colors.slice(0, MAX_RECENT_COLORS);
+  const serialized = JSON.stringify(trimmed);
+  try {
+    localStorage.setItem(RECENT_COLORS_KEY, serialized);
+  } catch {
+    // Ignore storage quota / private mode errors
+  }
+  void Preferences.set({ key: RECENT_COLORS_KEY, value: serialized }).catch(() => {
+    // Ignore native preference write errors
+  });
 }
 
 function readStore(): ProgressStore {

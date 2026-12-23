@@ -13,6 +13,7 @@ interface Particle {
   size: number;
   rotation: number;
   vRot: number;
+  swayOffset: number;
   color: string;
   shape: 'patch' | 'star' | 'dot';
   alpha: number;
@@ -61,52 +62,71 @@ export function ConfettiBurst({ active, onComplete }: ConfettiBurstProps) {
 
     const shapes: Particle['shape'][] = ['patch', 'patch', 'star', 'dot'];
     const particles: Particle[] = [];
+    let spawnCount = 0;
 
-    // Launch two cozy fountains from left & right + gentle top sparkle shower
-    for (let i = 0; i < 72; i++) {
-      const fromSide = i < 44;
-      const isLeft = i % 2 === 0;
-      const x = fromSide
-        ? isLeft
-          ? width * 0.14
-          : width * 0.86
-        : width * (0.1 + Math.random() * 0.8);
-      const y = fromSide ? height * 0.46 : height * (0.04 + Math.random() * 0.18);
-      const vx = fromSide
-        ? (isLeft ? 1 : -1) * (2.2 + Math.random() * 4.8)
-        : (Math.random() - 0.5) * 2.4;
-      const vy = fromSide ? -(5.2 + Math.random() * 5.8) : 0.8 + Math.random() * 2.2;
+    const spawnWave = (count: number, includeSides: boolean) => {
+      for (let i = 0; i < count; i++) {
+        const idx = spawnCount++;
+        const fromSide = includeSides && i % 3 === 0;
+        const isLeft = idx % 2 === 0;
+        const x = fromSide
+          ? isLeft
+            ? width * 0.1
+            : width * 0.9
+          : width * (0.06 + Math.random() * 0.88);
+        const y = fromSide ? height * (0.34 + Math.random() * 0.16) : -12 - Math.random() * 24;
+        const vx = fromSide
+          ? (isLeft ? 1 : -1) * (1.1 + Math.random() * 2.1)
+          : (Math.random() - 0.5) * 1.1;
+        const vy = fromSide ? -(2.4 + Math.random() * 2.6) : 0.6 + Math.random() * 1.2;
 
-      particles.push({
-        x,
-        y,
-        vx,
-        vy,
-        size: 5 + Math.random() * 6,
-        rotation: Math.random() * Math.PI * 2,
-        vRot: (Math.random() - 0.5) * 0.18,
-        color: THEME_COLORS[i % THEME_COLORS.length],
-        shape: shapes[i % shapes.length],
-        alpha: 1,
-      });
-    }
+        particles.push({
+          x,
+          y,
+          vx,
+          vy,
+          size: 5 + Math.random() * 6,
+          rotation: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 0.08,
+          swayOffset: Math.random() * Math.PI * 2,
+          color: THEME_COLORS[idx % THEME_COLORS.length],
+          shape: shapes[idx % shapes.length],
+          alpha: 1,
+        });
+      }
+    };
+
+    // Initial gentle celebratory puff
+    spawnWave(24, true);
 
     const start = performance.now();
-    const duration = 3600;
+    const spawnDuration = 3600;
+    const totalDuration = 7200;
+    let lastSpawn = start;
     let rafId = 0;
 
     const tick = (now: number) => {
       const elapsed = now - start;
+
+      // Continuously spawn gentle waves over 3.6 seconds
+      if (elapsed < spawnDuration && now - lastSpawn >= 140) {
+        spawnWave(5, elapsed < 1800);
+        lastSpawn = now;
+      }
+
       ctx.clearRect(0, 0, width, height);
 
-      const fadeStart = duration * 0.65;
+      const fadeStart = totalDuration * 0.72;
       const globalFade =
-        elapsed > fadeStart ? Math.max(0, 1 - (elapsed - fadeStart) / (duration - fadeStart)) : 1;
+        elapsed > fadeStart
+          ? Math.max(0, 1 - (elapsed - fadeStart) / (totalDuration - fadeStart))
+          : 1;
 
       for (const p of particles) {
-        p.x += p.vx;
+        const sway = Math.sin(elapsed * 0.0028 + p.swayOffset) * 0.35;
+        p.x += p.vx + sway;
         p.y += p.vy;
-        p.vy += 0.16; // soft gravity
+        p.vy = Math.min(p.vy + 0.048, 2.35); // gentle slow terminal drift
         p.vx *= 0.992;
         p.rotation += p.vRot;
 
@@ -136,7 +156,7 @@ export function ConfettiBurst({ active, onComplete }: ConfettiBurstProps) {
         ctx.restore();
       }
 
-      if (elapsed < duration) {
+      if (elapsed < totalDuration) {
         rafId = requestAnimationFrame(tick);
       } else {
         ctx.clearRect(0, 0, width, height);

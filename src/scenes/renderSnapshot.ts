@@ -7,8 +7,8 @@ export interface SnapshotRequest {
   lighting: LightingSettings;
 }
 
-const WIDTH = 480;
-const HEIGHT = 300;
+const WIDTH = 640;
+const HEIGHT = 420;
 const ISO_TARGET = new THREE.Vector3(0, 1.05, 0);
 const ISO_CAMERA_POS = new THREE.Vector3(10, 10.2, 10);
 
@@ -57,7 +57,7 @@ export function renderSceneSnapshots(requests: SnapshotRequest[]): Record<string
 
     const sun = new THREE.DirectionalLight(lighting.sunColor, lighting.sunIntensity);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(1024, 1024);
+    sun.shadow.mapSize.set(2048, 2048);
     sun.shadow.camera.near = 1;
     sun.shadow.camera.far = 30;
     const d = 6.5;
@@ -65,6 +65,7 @@ export function renderSceneSnapshots(requests: SnapshotRequest[]): Record<string
     sun.shadow.camera.right = d;
     sun.shadow.camera.top = d;
     sun.shadow.camera.bottom = -d;
+    sun.shadow.camera.updateProjectionMatrix();
     sun.shadow.bias = -0.0005;
     sun.shadow.normalBias = 0.025;
 
@@ -76,7 +77,9 @@ export function renderSceneSnapshots(requests: SnapshotRequest[]): Record<string
       Math.sin(elRad) * radius,
       Math.cos(elRad) * Math.sin(azRad) * radius
     );
+    sun.target.position.set(0, 0.5, 0);
     scene.add(sun);
+    scene.add(sun.target);
 
     const accent = new THREE.PointLight(
       lighting.accentColor,
@@ -85,6 +88,9 @@ export function renderSceneSnapshots(requests: SnapshotRequest[]): Record<string
       1.6
     );
     accent.position.set(...sceneDef.accentLightPosition);
+    accent.castShadow = true;
+    accent.shadow.mapSize.set(512, 512);
+    accent.shadow.bias = -0.001;
     scene.add(accent);
 
     const built = sceneDef.build();
@@ -99,6 +105,9 @@ export function renderSceneSnapshots(requests: SnapshotRequest[]): Record<string
     }
     scene.add(built.root);
 
+    scene.updateMatrixWorld(true);
+    renderer.shadowMap.needsUpdate = true;
+    renderer.render(scene, camera);
     renderer.render(scene, camera);
     results[sceneDef.id] = renderer.domElement.toDataURL('image/png');
 
