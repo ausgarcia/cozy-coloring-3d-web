@@ -1,3 +1,5 @@
+import { Preferences } from '@capacitor/preferences';
+
 export type UiThemeId = 'pine' | 'indigo' | 'cocoa' | 'plum';
 
 export interface UiThemeMeta {
@@ -68,10 +70,29 @@ export function getInitialTheme(): UiThemeId {
   return 'indigo';
 }
 
+export async function hydrateThemeStorage(): Promise<void> {
+  try {
+    const { value: nativeTheme } = await Preferences.get({ key: THEME_STORAGE_KEY });
+    if (nativeTheme) {
+      localStorage.setItem(THEME_STORAGE_KEY, nativeTheme);
+      return;
+    }
+    const localTheme = localStorage.getItem(THEME_STORAGE_KEY);
+    if (localTheme) {
+      await Preferences.set({ key: THEME_STORAGE_KEY, value: localTheme });
+    }
+  } catch {
+    // ignore
+  }
+}
+
 export function saveTheme(theme: UiThemeId): void {
   try {
     localStorage.setItem(THEME_STORAGE_KEY, theme);
   } catch {
     // ignore
   }
+  void Preferences.set({ key: THEME_STORAGE_KEY, value: theme }).catch(() => {
+    // ignore
+  });
 }

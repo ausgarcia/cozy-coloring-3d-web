@@ -1,8 +1,29 @@
+import { Preferences } from '@capacitor/preferences';
 import type { LightingSettings, SceneDefinition, SceneProgress } from './types';
 
 const STORAGE_KEY = 'cozy-coloring-3d:progress:v1';
 
 type ProgressStore = Record<string, SceneProgress>;
+
+/**
+ * Hydrate synchronous localStorage cache from native Android SharedPreferences
+ * (via @capacitor/preferences), or migrate existing localStorage data up to native storage.
+ */
+export async function hydrateProgressStorage(): Promise<void> {
+  try {
+    const { value: nativeRaw } = await Preferences.get({ key: STORAGE_KEY });
+    if (nativeRaw) {
+      localStorage.setItem(STORAGE_KEY, nativeRaw);
+      return;
+    }
+    const localRaw = localStorage.getItem(STORAGE_KEY);
+    if (localRaw) {
+      await Preferences.set({ key: STORAGE_KEY, value: localRaw });
+    }
+  } catch {
+    // Fall back gracefully to localStorage on web / restricted environments
+  }
+}
 
 function readStore(): ProgressStore {
   try {
@@ -19,11 +40,15 @@ function readStore(): ProgressStore {
 }
 
 function writeStore(store: ProgressStore): void {
+  const serialized = JSON.stringify(store);
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+    localStorage.setItem(STORAGE_KEY, serialized);
   } catch {
     // Ignore storage quota / private mode errors
   }
+  void Preferences.set({ key: STORAGE_KEY, value: serialized }).catch(() => {
+    // Ignore native preference write errors in non-supported environments
+  });
 }
 
 const OLD_LIGHT_BACKDROPS = new Set(['#f3ece2', '#efe9e4', '#f5ede4', '#f2dfd0', '#eae3f5']);
