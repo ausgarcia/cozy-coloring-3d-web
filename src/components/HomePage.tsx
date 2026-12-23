@@ -7,6 +7,9 @@ interface HomePageProps {
   onSelectScene: (sceneId: string) => void;
 }
 
+// In-memory snapshot cache keyed by sceneId -> { updatedAt, dataUrl } so returning Home is instant
+const snapshotCache = new Map<string, { updatedAt: number; url: string }>();
+
 export function HomePage({ onSelectScene }: HomePageProps) {
   const sceneStats = useMemo(
     () =>
@@ -18,17 +21,64 @@ export function HomePage({ onSelectScene }: HomePageProps) {
     []
   );
 
-  const [snapshots, setSnapshots] = useState<Record<string, string>>({});
+  const [snapshots, setSnapshots] = useState<Record<string, string>>(() => {
+    const initial: Record<string, string> = {};
+    for (const { scene, progress } of sceneStats) {
+      const hit = snapshotCache.get(scene.id);
+      if (hit && hit.updatedAt === progress.updatedAt) {
+        initial[scene.id] = hit.url;
+      }
+    }
+    return initial;
+  });
 
   useEffect(() => {
-    const rendered = renderSceneSnapshots(
-      sceneStats.map(({ scene, progress }) => ({
-        sceneDef: scene,
-        colors: progress.colors,
-        lighting: progress.lighting,
-      }))
-    );
-    setSnapshots(rendered);
+    let cancelled = false;
+    const missing = sceneStats.filter(({ scene, progress }) => {
+      const hit = snapshotCache.get(scene.id);
+      return !hit || hit.updatedAt !== progress.updatedAt;
+    });
+
+    if (missing.length === 0) return;
+
+    // Render in small batches so the UI stays responsive across 23+ scenes
+    const BATCH_SIZE = 4;
+    let idx = 0;
+    let timerId: number | null = null;
+
+    const runBatch = () => {
+      if (cancelled || idx >= missing.length) return;
+      const slice = missing.slice(idx, idx + BATCH_SIZE);
+      idx += BATCH_SIZE;
+
+      const rendered = renderSceneSnapshots(
+        slice.map(({ scene, progress }) => ({
+          sceneDef: scene,
+          colors: progress.colors,
+          lighting: progress.lighting,
+        }))
+      );
+
+      for (const { scene, progress } of slice) {
+        const url = rendered[scene.id];
+        if (url) {
+          snapshotCache.set(scene.id, { updatedAt: progress.updatedAt, url });
+        }
+      }
+
+      if (!cancelled) {
+        setSnapshots((prev) => ({ ...prev, ...rendered }));
+        if (idx < missing.length) {
+          timerId = window.setTimeout(runBatch, 16);
+        }
+      }
+    };
+
+    timerId = window.setTimeout(runBatch, 0);
+    return () => {
+      cancelled = true;
+      if (timerId !== null) window.clearTimeout(timerId);
+    };
   }, [sceneStats]);
 
   const totalObjects = sceneStats.reduce((sum, s) => sum + s.stats.total, 0);
