@@ -1,9 +1,41 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-  <rect width="128" height="128" rx="28" fill="#f5efe6"/>
-  <g transform="translate(64 68)">
-    <polygon points="0,-42 38,-20 0,2 -38,-20" fill="#e8a87c"/>
-    <polygon points="-38,-20 0,2 0,40 -38,18" fill="#88b09a"/>
-    <polygon points="38,-20 0,2 0,40 38,18" fill="#d97b66"/>
-    <circle cx="0" cy="-20" r="10" fill="#fff7ec"/>
+<svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="38%" r="68%">
+      <stop offset="0%" stop-color="#2c335e"/>
+      <stop offset="100%" stop-color="#14182d"/>
+    </radialGradient>
+    <pattern id="weave" width="16" height="16" patternUnits="userSpaceOnUse">
+      <path d="M0 0 L16 16 M16 0 L0 16" stroke="#fff5e1" stroke-opacity="0.045" stroke-width="2"/>
+    </pattern>
+    <radialGradient id="glow" cx="50%" cy="46%" r="44%">
+      <stop offset="0%" stop-color="#f6c677" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#f6c677" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#090c18" flood-opacity="0.5"/>
+    </filter>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <rect width="512" height="512" rx="112" fill="url(#weave)"/>
+  <rect width="512" height="512" rx="112" fill="url(#glow)"/>
+  <rect x="28" y="28" width="456" height="456" rx="92" fill="none" stroke="#f6c677" stroke-opacity="0.45" stroke-width="6" stroke-dasharray="16 12" stroke-linecap="round"/>
+  <path d="M106 103 Q106 118 121 118 Q106 118 106 133 Q106 118 91 118 Q106 118 106 103 Z" fill="#ffe0a3" fill-opacity="0.9"/>
+  <path d="M404 116 Q404 128 416 128 Q404 128 404 140 Q404 128 392 128 Q404 128 404 116 Z" fill="#ffe0a3" fill-opacity="0.8"/>
+  <g filter="url(#shadow)">
+    <polygon points="256,238 400,318 256,398 112,318" fill="#ebd9be" stroke="#fcf5e8" stroke-width="5.5" stroke-linejoin="round"/>
+    <polygon points="112,318 256,238 256,118 112,198" fill="#e07a5f" stroke="#fcf5e8" stroke-width="5.5" stroke-linejoin="round"/>
+    <polygon points="400,318 256,238 256,118 400,198" fill="#81b29a" stroke="#fcf5e8" stroke-width="5.5" stroke-linejoin="round"/>
+    <polygon points="112,318 256,398 256,418 112,338" fill="#c7ae8b" stroke="#fcf5e8" stroke-width="4.5" stroke-linejoin="round"/>
+    <polygon points="400,318 256,398 256,418 400,338" fill="#ad9473" stroke="#fcf5e8" stroke-width="4.5" stroke-linejoin="round"/>
+    <polygon points="292,172 364,212 364,268 292,228" fill="#ffe29a" stroke="#fcf5e8" stroke-width="4.5" stroke-linejoin="round"/>
+    <line x1="328" y1="192" x2="328" y2="248" stroke="#fcf5e8" stroke-width="4"/>
+    <line x1="292" y1="200" x2="364" y2="240" stroke="#fcf5e8" stroke-width="4"/>
+    <ellipse cx="256" cy="318" rx="64" ry="34" fill="#f6c677" stroke="#fcf5e8" stroke-width="3.5" stroke-dasharray="8 6"/>
+    <polygon points="154,266 218,230 250,248 186,284" fill="#f5e7cf" stroke="#fcf5e8" stroke-width="3.5" stroke-linejoin="round"/>
+    <polygon points="154,266 186,284 186,314 154,296" fill="#d9c2a3" stroke="#fcf5e8" stroke-width="3" stroke-linejoin="round"/>
+    <polygon points="250,248 186,284 186,314 250,278" fill="#c2a988" stroke="#fcf5e8" stroke-width="3" stroke-linejoin="round"/>
+    <circle cx="204" cy="222" r="24" fill="#ffe0a3" fill-opacity="0.45"/>
+    <ellipse cx="204" cy="226" rx="14" ry="12" fill="#ffe6a8" stroke="#fcf5e8" stroke-width="3"/>
+    <line x1="204" y1="238" x2="204" y2="254" stroke="#fcf5e8" stroke-width="4" stroke-linecap="round"/>
   </g>
 </svg>
