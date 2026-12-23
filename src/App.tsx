@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { HomePage } from './components/HomePage';
 import { SceneEditor } from './components/SceneEditor';
 import { getSceneById } from './scenes';
-import { getInitialTheme, saveTheme, type UiThemeId } from './themes';
 
 function getInitialSceneId(): string | null {
   try {
@@ -17,12 +16,10 @@ function getInitialSceneId(): string | null {
 
 export function App() {
   const [activeSceneId, setActiveSceneId] = useState<string | null>(getInitialSceneId);
-  const [uiTheme, setUiTheme] = useState<UiThemeId>(getInitialTheme);
 
   useEffect(() => {
-    document.documentElement.dataset.theme = uiTheme;
-    saveTheme(uiTheme);
-  }, [uiTheme]);
+    document.documentElement.dataset.theme = 'indigo';
+  }, []);
 
   const activeScene = activeSceneId ? getSceneById(activeSceneId) : undefined;
 
@@ -30,13 +27,7 @@ export function App() {
     return <SceneEditor scene={activeScene} onBack={() => setActiveSceneId(null)} />;
   }
 
-  return (
-    <HomePage
-      onSelectScene={setActiveSceneId}
-      uiTheme={uiTheme}
-      onChangeTheme={setUiTheme}
-    />
-  );
+  return <HomePage onSelectScene={setActiveSceneId} />;
 }
 
 export default App;

@@ -3,15 +3,12 @@ import { Palette, Sparkles } from 'lucide-react';
 import { SCENES } from '../scenes';
 import { renderSceneSnapshots } from '../scenes/renderSnapshot';
 import { getCompletionStats, loadSceneProgress } from '../storage';
-import { UI_THEMES, type UiThemeId } from '../themes';
 
 interface HomePageProps {
   onSelectScene: (sceneId: string) => void;
-  uiTheme: UiThemeId;
-  onChangeTheme: (theme: UiThemeId) => void;
 }
 
-export function HomePage({ onSelectScene, uiTheme, onChangeTheme }: HomePageProps) {
+export function HomePage({ onSelectScene }: HomePageProps) {
   const sceneStats = useMemo(
     () =>
       SCENES.map((scene) => {
@@ -57,25 +54,6 @@ export function HomePage({ onSelectScene, uiTheme, onChangeTheme }: HomePageProp
           <span>{overallPercent}% colored overall</span>
         </div>
       </header>
-
-      <div className="theme-bar" role="radiogroup" aria-label="UI Style">
-        {UI_THEMES.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            role="radio"
-            aria-checked={uiTheme === t.id}
-            className={`theme-chip ${uiTheme === t.id ? 'active' : ''}`}
-            onClick={() => onChangeTheme(t.id)}
-          >
-            <span
-              className="theme-chip-dot"
-              style={{ background: `linear-gradient(135deg, ${t.swatch[0]}, ${t.swatch[1]})` }}
-            />
-            <span>{t.name}</span>
-          </button>
-        ))}
-      </div>
 
       <main className="home-grid">
         {sceneStats.map(({ scene, progress, stats }) => {

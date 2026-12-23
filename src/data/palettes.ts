@@ -83,6 +83,89 @@ export const COLOR_PALETTES: ColorPalette[] = [
   },
 ];
 
+export const LIGHT_COLOR_PALETTES: ColorPalette[] = [
+  {
+    id: 'warm',
+    name: 'Warm',
+    colors: [
+      '#FFF6E5',
+      '#FFE8C2',
+      '#FFD28A',
+      '#FFB35C',
+      '#FF944D',
+      '#FF7847',
+      '#FFE0B5',
+      '#F6C677',
+      '#E8A468',
+      '#FFFDF7',
+    ],
+  },
+  {
+    id: 'neon',
+    name: 'Neon',
+    colors: [
+      '#00F5FF',
+      '#39FF14',
+      '#FF2E93',
+      '#BF40FF',
+      '#FFE600',
+      '#FF5E00',
+      '#00FFAA',
+      '#4D6BFF',
+      '#FF3B5C',
+      '#9D4EDD',
+    ],
+  },
+  {
+    id: 'cool',
+    name: 'Cool',
+    colors: [
+      '#E8F4FF',
+      '#C2E2FF',
+      '#8ECAE6',
+      '#5FA8D3',
+      '#4A6FA5',
+      '#A8E6CF',
+      '#72EFDD',
+      '#B8C0FF',
+      '#8D99AE',
+      '#5C6B9C',
+    ],
+  },
+  {
+    id: 'sunset',
+    name: 'Sunset',
+    colors: [
+      '#FFE5EC',
+      '#FFC2D1',
+      '#FF9EBB',
+      '#FF8FA3',
+      '#FF758F',
+      '#FF9F68',
+      '#FFBE76',
+      '#E0AAFF',
+      '#C77DFF',
+      '#9D75CB',
+    ],
+  },
+  {
+    id: 'space',
+    name: 'Space',
+    colors: [
+      '#0C101D',
+      '#101424',
+      '#151932',
+      '#1A152E',
+      '#221938',
+      '#101D1E',
+      '#142428',
+      '#1E161C',
+      '#1B1726',
+      '#070912',
+    ],
+  },
+];
+
 export const LIGHTING_PRESETS: LightingPreset[] = [
   {
     id: 'morning-sun',
