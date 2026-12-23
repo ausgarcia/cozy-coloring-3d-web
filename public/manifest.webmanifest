@@ -1,0 +1,17 @@
+{
+  "name": "CozyColoring3D",
+  "short_name": "CozyColor3D",
+  "description": "A cozy, chill isometric 3D diorama coloring game with customizable lighting.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#121524",
+  "theme_color": "#121524",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
