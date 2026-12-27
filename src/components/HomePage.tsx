@@ -277,7 +277,7 @@ export function HomePage({ onSelectScene }: HomePageProps) {
     <div className="home-page">
       <header className="home-header-b">
         <div className="home-b-title-row">
-          <img src="/icon.svg" alt="" className="home-app-icon sm" />
+          <img src="./icon.svg" alt="" className="home-app-icon sm" />
           <h1>CozyColoring3D</h1>
         </div>
         <div className="home-b-progress">
