@@ -48,6 +48,7 @@ export interface SceneDefinition {
   previewGradient: [string, string];
   defaultLighting: LightingSettings;
   accentLightPosition: [number, number, number];
+  accentLightPositions?: [number, number, number][];
   objects: ColorableObjectMeta[];
   build: () => SceneBuildResult;
 }

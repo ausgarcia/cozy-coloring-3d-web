@@ -150,7 +150,7 @@ export const ThreeViewport = forwardRef<ThreeViewportHandle, ThreeViewportProps>
   const lightsRef = useRef<{
     ambient: THREE.AmbientLight;
     sun: THREE.DirectionalLight;
-    accent: THREE.PointLight;
+    accents: THREE.PointLight[];
     lampBulb?: THREE.MeshStandardMaterial;
   } | null>(null);
 
@@ -339,16 +339,26 @@ export const ThreeViewport = forwardRef<ThreeViewportHandle, ThreeViewportProps>
     sun.shadow.normalBias = 0.025;
     scene.add(sun);
 
-    const accent = new THREE.PointLight(
-      lighting.accentColor,
-      lighting.accentEnabled ? lighting.accentIntensity : 0,
-      9,
-      1.6
-    );
-    accent.position.set(...sceneDef.accentLightPosition);
-    accent.castShadow = true;
-    accent.shadow.bias = -0.001;
-    scene.add(accent);
+    const accentPositions = sceneDef.accentLightPositions?.length
+      ? sceneDef.accentLightPositions
+      : [sceneDef.accentLightPosition];
+    const isMultiAccent = accentPositions.length > 1;
+    const perLightScale = isMultiAccent ? 1 / Math.pow(accentPositions.length, 0.65) : 1;
+    const accents = accentPositions.map((pos) => {
+      const light = new THREE.PointLight(
+        lighting.accentColor,
+        lighting.accentEnabled ? lighting.accentIntensity * perLightScale : 0,
+        isMultiAccent ? 12 : 9,
+        isMultiAccent ? 1.2 : 1.6
+      );
+      light.position.set(...pos);
+      if (!isMultiAccent) {
+        light.castShadow = true;
+        light.shadow.bias = -0.001;
+      }
+      scene.add(light);
+      return light;
+    });
 
     // Build diorama
     const built = sceneDef.build();
@@ -427,7 +437,7 @@ export const ThreeViewport = forwardRef<ThreeViewportHandle, ThreeViewportProps>
     lightsRef.current = {
       ambient,
       sun,
-      accent,
+      accents,
       lampBulb: built.lampBulbMaterial,
     };
 
@@ -694,7 +704,7 @@ function applyLightingToScene(
   refs: {
     ambient: THREE.AmbientLight;
     sun: THREE.DirectionalLight;
-    accent: THREE.PointLight;
+    accents: THREE.PointLight[];
     lampBulb?: THREE.MeshStandardMaterial;
   },
   lighting: LightingSettings
@@ -714,8 +724,12 @@ function applyLightingToScene(
     Math.cos(elRad) * Math.sin(azRad) * radius
   );
 
-  refs.accent.color.set(lighting.accentColor);
-  refs.accent.intensity = lighting.accentEnabled ? lighting.accentIntensity : 0;
+  const perLightScale = refs.accents.length > 1 ? 1 / Math.pow(refs.accents.length, 0.65) : 1;
+  const accentInt = lighting.accentEnabled ? lighting.accentIntensity * perLightScale : 0;
+  for (const accent of refs.accents) {
+    accent.color.set(lighting.accentColor);
+    accent.intensity = accentInt;
+  }
 
   if (refs.lampBulb) {
     refs.lampBulb.emissive.set(lighting.accentColor);

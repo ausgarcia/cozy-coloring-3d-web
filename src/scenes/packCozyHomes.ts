@@ -419,7 +419,6 @@ const firesideCabin = defineScene({
       cone(0.14, 0.34, 8, m, [-0.35, 0.6, -1.78], [0, 0, 0.2]),
       cone(0.14, 0.34, 8, m, [-0.05, 0.6, -1.78], [0, 0, -0.2]),
     ]);
-    s.bulb([-0.2, 0.68, -1.72], 0.12);
 
     // Firewood rack + logs beside hearth
     s.part('wood-rack', 'Firewood Rack', 'Props', '#dbd2c7', (m) => [
@@ -536,7 +535,18 @@ const rooftopStargazing = defineScene({
   subtitle: 'Brass telescope, string lights & lounge',
   description: 'A twilight rooftop terrace with wooden decking, a brass telescope, floor cushions, thermos tray, and warm lantern posts.',
   previewGradient: ['#c8d0ea', '#f0d8b8'],
-  accentLightPosition: [-1.85, 2.35, -1.85],
+  accentLightPosition: [-1.1, 2.28, -1.1],
+  accentLightPositions: [
+    // Evenly distributed along both strands (slightly inward so light washes parapet & deck evenly)
+    [-1.85, 2.22, -1.25],
+    [-1.85, 2.14, -0.35],
+    [-1.85, 2.14, 0.55],
+    [-1.85, 2.22, 1.45],
+    [-1.25, 2.22, -1.85],
+    [-0.35, 2.14, -1.85],
+    [0.55, 2.14, -1.85],
+    [1.45, 2.22, -1.85],
+  ],
   defaultLighting: {
     ambientColor: '#7f93c8',
     ambientIntensity: 0.55,
@@ -572,23 +582,30 @@ const rooftopStargazing = defineScene({
       cylinder(0.02, 0.02, 4.13, 8, m, [-2.18, 2.52, -0.115], [Math.PI / 2, 0, 0]),
       cylinder(0.02, 0.02, 4.13, 8, m, [-0.115, 2.52, -2.18], [0, 0, Math.PI / 2]),
     ]);
-    s.part('string-lights', 'String Lanterns', 'Lighting', '#f4ead8', (m) => [
-      // Left-wall drop cords + lantern bulbs
-      cylinder(0.012, 0.012, 0.18, 6, m, [-2.18, 2.43, -1.1]),
-      sphere(0.11, m, [-2.18, 2.34, -1.1]),
-      cylinder(0.012, 0.012, 0.28, 6, m, [-2.18, 2.38, 0.0]),
-      sphere(0.11, m, [-2.18, 2.24, 0.0]),
-      cylinder(0.012, 0.012, 0.18, 6, m, [-2.18, 2.43, 1.05]),
-      sphere(0.11, m, [-2.18, 2.34, 1.05]),
-      // Back-wall drop cords + lantern bulbs
-      cylinder(0.012, 0.012, 0.18, 6, m, [-1.1, 2.43, -2.18]),
-      sphere(0.11, m, [-1.1, 2.34, -2.18]),
-      cylinder(0.012, 0.012, 0.28, 6, m, [0.0, 2.38, -2.18]),
-      sphere(0.11, m, [0.0, 2.24, -2.18]),
-      cylinder(0.012, 0.012, 0.18, 6, m, [1.05, 2.43, -2.18]),
-      sphere(0.11, m, [1.05, 2.34, -2.18]),
-    ]);
-    s.bulb([-1.85, 2.35, -1.85], 0.13);
+    const strandBulbs: [number, number, number][] = [
+      // Left strand (4 evenly spaced lanterns between z = -2.18 and +1.95)
+      [-2.18, 2.34, -1.35],
+      [-2.18, 2.24, -0.53],
+      [-2.18, 2.24, 0.3],
+      [-2.18, 2.34, 1.12],
+      // Back strand (4 evenly spaced lanterns between x = -2.18 and +1.95)
+      [-1.35, 2.34, -2.18],
+      [-0.53, 2.24, -2.18],
+      [0.3, 2.24, -2.18],
+      [1.12, 2.34, -2.18],
+    ];
+    s.part('string-lights', 'String Lanterns', 'Lighting', '#f4ead8', (m) =>
+      strandBulbs.flatMap(([bx, by, bz]) => {
+        const dropLen = 2.52 - by;
+        const cord = cylinder(0.012, 0.012, dropLen, 6, m, [bx, by + dropLen / 2, bz]);
+        const globe = sphere(0.115, m, [bx, by, bz]);
+        globe.castShadow = false;
+        globe.receiveShadow = false;
+        return [cord, globe];
+      }), { roughness: 0.45, opacity: 0.32 });
+    for (const pos of strandBulbs) {
+      s.bulb(pos, 0.09);
+    }
 
     // Brass Telescope on tripod
     s.part('tripod', 'Telescope Tripod', 'Props', '#ded5c8', (m) => [

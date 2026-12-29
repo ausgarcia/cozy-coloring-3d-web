@@ -36,14 +36,15 @@
 | :---: | :---: |
 | <img src="docs/screenshots/desktop-home.png" alt="World map on desktop with completed, unlocked, and locked scenes" width="440" /> | <img src="docs/screenshots/desktop-editor.png" alt="Cozy Study scene in the desktop editor" width="440" /> |
 
-## Features in Release (`v0.1.6`)
+## Features in Release (`v1.0.1`)
 
 **Scenes and progression**
 
-- 23 isometric scenes, from a study and a teahouse garden to a mountain onsen and a clockwork observatory
+- 23 isometric scenes, from a cozy study and teahouse garden to a round clockwork observatory and rooftop stargazing deck
+- Detailed procedural 3D dioramas with real cut-through windows, sculpted cats, and distributed string-light illumination
 - Pannable world map: finish a scene to unlock the ones next to it
-- 3D thumbnails that show your own colors, with progress per scene and overall
-- Confetti when a scene reaches 100%
+- 3D thumbnails with live shadows that show your own colors, with progress per scene and overall
+- Confetti celebration when a scene reaches 100%
 
 **Coloring**
 
@@ -53,25 +54,22 @@
 - Undo, redo, erase one object, or clear the whole scene
 - Rotate, pan, and zoom the scene, then reset to the isometric view
 
-**Lighting**
+**Lighting & Sharing**
 
 - Separate colors for ambient light, sun, lamp, and backdrop
 - Brightness controls, sun angle, and a lamp on/off switch
 - Five light palettes and five mood presets, such as Golden Hour and Moonlit Chill
+- Share or save a 1080×1080 PNG snapshot from the default isometric angle or your current camera view
+- Gentle one-time lighting tip at 80% completion on early levels if lighting hasn't been tried yet
 
 **App**
 
 - Colors and lighting save automatically on the device
-- Installable Android APK (Android 8.0 or later) and web app manifest
+- Installable Android APK (Android 8.0 or later) and live web version on GitHub Pages
 
 ## Features in Prerelease
 
-There is no prerelease newer than `v0.1.6`. The last one, `v0.1.0-alpha.5`, is already included in the stable release.
-
-Unreleased on `main`:
-
-- Browser version hosted on GitHub Pages, deployed on each push to `main`
-- Relative asset paths, so the web build works from a subdirectory
+There is no prerelease newer than `v1.0.1`. All features are included in the stable release.
 
 ## Tech Stack
 

@@ -22,6 +22,7 @@ export interface DefineSceneConfig {
   description: string;
   previewGradient: [string, string];
   accentLightPosition: [number, number, number];
+  accentLightPositions?: [number, number, number][];
   defaultLighting: LightingSettings;
   populate: (s: SceneKitBuilder) => void;
 }
@@ -53,6 +54,7 @@ export function defineScene(cfg: DefineSceneConfig): SceneDefinition {
     description: cfg.description,
     previewGradient: cfg.previewGradient,
     accentLightPosition: cfg.accentLightPosition,
+    accentLightPositions: cfg.accentLightPositions,
     defaultLighting: cfg.defaultLighting,
     objects: collectedMeta,
     build() {
@@ -84,6 +86,8 @@ export function defineScene(cfg: DefineSceneConfig): SceneDefinition {
             });
           }
           const mesh = sphere(radius, lampBulbMaterial, pos);
+          mesh.castShadow = false;
+          mesh.receiveShadow = false;
           root.add(mesh);
         },
         raw(obj) {

@@ -81,17 +81,26 @@ export function renderSceneSnapshots(requests: SnapshotRequest[]): Record<string
     scene.add(sun);
     scene.add(sun.target);
 
-    const accent = new THREE.PointLight(
-      lighting.accentColor,
-      lighting.accentEnabled ? lighting.accentIntensity : 0,
-      9,
-      1.6
-    );
-    accent.position.set(...sceneDef.accentLightPosition);
-    accent.castShadow = true;
-    accent.shadow.mapSize.set(512, 512);
-    accent.shadow.bias = -0.001;
-    scene.add(accent);
+    const accentPositions = sceneDef.accentLightPositions?.length
+      ? sceneDef.accentLightPositions
+      : [sceneDef.accentLightPosition];
+    const isMultiAccent = accentPositions.length > 1;
+    const perLightScale = isMultiAccent ? 1 / Math.pow(accentPositions.length, 0.65) : 1;
+    accentPositions.forEach((pos) => {
+      const accent = new THREE.PointLight(
+        lighting.accentColor,
+        lighting.accentEnabled ? lighting.accentIntensity * perLightScale : 0,
+        isMultiAccent ? 12 : 9,
+        isMultiAccent ? 1.2 : 1.6
+      );
+      accent.position.set(...pos);
+      if (!isMultiAccent) {
+        accent.castShadow = true;
+        accent.shadow.mapSize.set(512, 512);
+        accent.shadow.bias = -0.001;
+      }
+      scene.add(accent);
+    });
 
     const built = sceneDef.build();
     for (const [id, reg] of built.objects.entries()) {
