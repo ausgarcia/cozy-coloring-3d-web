@@ -16,19 +16,25 @@
   <a href="https://github.com/ausgarcia/cozy-coloring-3d-web/releases">All releases</a>
 </p>
 
-## Screenshots
+<p align="center">
+  <img src="docs/store/feature-graphic.png" alt="CozyColoring3D Google Play feature graphic" width="840" />
+</p>
 
-### Desktop
+## Google Play Store Showcase
+
+<p align="center">
+  <img src="docs/store/phone-1.png" alt="Paint Cozy 3D Rooms — Cozy Study editor with palettes" width="240" />
+  &nbsp;&nbsp;
+  <img src="docs/store/phone-2.png" alt="Set the Perfect Mood — Teahouse Garden lighting controls" width="240" />
+  &nbsp;&nbsp;
+  <img src="docs/store/phone-3.png" alt="Unlock 23 3D Worlds — Interactive world map" width="240" />
+</p>
+
+## Desktop Screenshots
 
 | World map | Scene editor |
 | :---: | :---: |
 | <img src="docs/screenshots/desktop-home.png" alt="World map on desktop with completed, unlocked, and locked scenes" width="440" /> | <img src="docs/screenshots/desktop-editor.png" alt="Cozy Study scene in the desktop editor" width="440" /> |
-
-### Mobile
-
-| World map | Coloring objects | Lighting |
-| :---: | :---: | :---: |
-| <img src="docs/screenshots/mobile-home.png" alt="World map on mobile" width="240" /> | <img src="docs/screenshots/mobile-editor.png" alt="Cozy Study scene with object palettes on mobile" width="240" /> | <img src="docs/screenshots/mobile-lights.png" alt="Teahouse Garden scene with lighting controls on mobile" width="240" /> |
 
 ## Features in Release (`v0.1.6`)
 
