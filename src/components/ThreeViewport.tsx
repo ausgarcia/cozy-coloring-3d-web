@@ -1,7 +1,21 @@
-import { useEffect, useRef } from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { LightingSettings, RegisteredObject, SceneDefinition } from '../types';
+
+export type ShareAngle = 'default' | 'current';
+
+export interface CaptureShareOptions {
+  angle: ShareAngle;
+  backdropColor: string;
+  sceneName: string;
+  percent: number;
+  showCaption?: boolean;
+}
+
+export interface ThreeViewportHandle {
+  captureShareImage: (options: CaptureShareOptions) => Promise<Blob | null>;
+}
 
 interface ThreeViewportProps {
   sceneDef: SceneDefinition;
@@ -109,14 +123,17 @@ function createStarfield(): THREE.Points {
   return points;
 }
 
-export function ThreeViewport({
-  sceneDef,
-  colors,
-  lighting,
-  selectedObjectId,
-  resetViewNonce,
-  onTapObject,
-}: ThreeViewportProps) {
+export const ThreeViewport = forwardRef<ThreeViewportHandle, ThreeViewportProps>(function ThreeViewport(
+  {
+    sceneDef,
+    colors,
+    lighting,
+    selectedObjectId,
+    resetViewNonce,
+    onTapObject,
+  },
+  ref
+) {
   const containerRef = useRef<HTMLDivElement | null>(null);
 
   const onTapRef = useRef(onTapObject);
@@ -140,7 +157,109 @@ export function ThreeViewport({
   const cameraCtrlRef = useRef<{
     camera: THREE.OrthographicCamera;
     controls: OrbitControls;
+    scene: THREE.Scene;
+    renderer: THREE.WebGLRenderer;
   } | null>(null);
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      captureShareImage: async ({
+        angle,
+        backdropColor,
+        sceneName,
+        percent,
+        showCaption = true,
+      }: CaptureShareOptions): Promise<Blob | null> => {
+        const ctx = cameraCtrlRef.current;
+        if (!ctx) return null;
+        const { camera, controls, scene, renderer } = ctx;
+
+        const size = 1080;
+        const outCanvas = document.createElement('canvas');
+        outCanvas.width = size;
+        outCanvas.height = size;
+        const g = outCanvas.getContext('2d');
+        if (!g) return null;
+
+        // 1. Cozy cosmic radial gradient backdrop matching the live editor
+        const bgGrad = g.createRadialGradient(
+          size * 0.5,
+          size * 0.42,
+          size * 0.04,
+          size * 0.5,
+          size * 0.5,
+          size * 0.76
+        );
+        bgGrad.addColorStop(0, mixHex(backdropColor, '#3a325c', 0.28));
+        bgGrad.addColorStop(0.68, backdropColor);
+        bgGrad.addColorStop(1, '#070810');
+        g.fillStyle = bgGrad;
+        g.fillRect(0, 0, size, size);
+
+        // 2. Render crisp 3D frame with selection outline temporarily hidden
+        const prevHidden: THREE.Group[] = [];
+        for (const outlineGroup of outlinesMapRef.current.values()) {
+          if (outlineGroup.visible) {
+            outlineGroup.visible = false;
+            prevHidden.push(outlineGroup);
+          }
+        }
+
+        const prevSize = new THREE.Vector2();
+        renderer.getSize(prevSize);
+        const prevPixelRatio = renderer.getPixelRatio();
+
+        const captureCam =
+          angle === 'default'
+            ? (() => {
+                const f = showCaption ? 8.35 : 7.8;
+                const c = new THREE.OrthographicCamera(-f / 2, f / 2, f / 2, -f / 2, 0.1, 100);
+                c.position.copy(ISO_CAMERA_POS);
+                const target = ISO_TARGET.clone();
+                if (showCaption) target.y -= 0.32;
+                c.lookAt(target);
+                c.zoom = 1;
+                c.updateProjectionMatrix();
+                return c;
+              })()
+            : (() => {
+                const f = 8.4;
+                const c = new THREE.OrthographicCamera(-f / 2, f / 2, f / 2, -f / 2, 0.1, 100);
+                c.position.copy(camera.position);
+                c.quaternion.copy(camera.quaternion);
+                c.zoom = camera.zoom;
+                c.lookAt(controls.target);
+                c.updateProjectionMatrix();
+                return c;
+              })();
+
+        renderer.setPixelRatio(1);
+        renderer.setSize(size, size, false);
+        renderer.shadowMap.needsUpdate = true;
+        renderer.render(scene, captureCam);
+        g.drawImage(renderer.domElement, 0, 0, size, size);
+
+        // Restore live viewport synchronously so user sees zero flicker
+        renderer.setPixelRatio(prevPixelRatio);
+        renderer.setSize(prevSize.x, prevSize.y, false);
+        for (const outlineGroup of prevHidden) {
+          outlineGroup.visible = true;
+        }
+        renderer.render(scene, camera);
+
+        // 3. Optional Strava-style Stitched Patch caption badge at bottom
+        if (showCaption) {
+          drawStitchedShareBadge(g, size, sceneName, percent);
+        }
+
+        return await new Promise<Blob | null>((resolve) => {
+          outCanvas.toBlob((blob) => resolve(blob), 'image/png', 0.96);
+        });
+      },
+    }),
+    []
+  );
 
   useEffect(() => {
     const container = containerRef.current;
@@ -196,7 +315,7 @@ export function ThreeViewport({
     controls.rotateSpeed = 0.75;
     controls.update();
 
-    cameraCtrlRef.current = { camera, controls };
+    cameraCtrlRef.current = { camera, controls, scene, renderer };
 
     // Floating cozy stardust
     const stars = createStarfield();
@@ -472,6 +591,103 @@ export function ThreeViewport({
   }, [resetViewNonce]);
 
   return <div ref={containerRef} className="viewport-canvas" />;
+});
+
+function mixHex(hexA: string, hexB: string, weightB: number): string {
+  const parse = (h: string) => {
+    const clean = h.replace('#', '');
+    if (clean.length !== 6) return [16, 20, 36];
+    return [
+      parseInt(clean.slice(0, 2), 16),
+      parseInt(clean.slice(2, 4), 16),
+      parseInt(clean.slice(4, 6), 16),
+    ];
+  };
+  const a = parse(hexA);
+  const b = parse(hexB);
+  const w = Math.max(0, Math.min(1, weightB));
+  const r = Math.round(a[0] * (1 - w) + b[0] * w);
+  const gr = Math.round(a[1] * (1 - w) + b[1] * w);
+  const bl = Math.round(a[2] * (1 - w) + b[2] * w);
+  return `rgb(${r}, ${gr}, ${bl})`;
+}
+
+function drawRoundedRect(
+  g: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number
+) {
+  const radius = Math.min(r, w / 2, h / 2);
+  g.beginPath();
+  g.moveTo(x + radius, y);
+  g.arcTo(x + w, y, x + w, y + h, radius);
+  g.arcTo(x + w, y + h, x, y + h, radius);
+  g.arcTo(x, y + h, x, y, radius);
+  g.arcTo(x, y, x + w, y, radius);
+  g.closePath();
+}
+
+function drawStitchedShareBadge(
+  g: CanvasRenderingContext2D,
+  size: number,
+  sceneName: string,
+  percent: number
+) {
+  const padX = 48;
+  const barH = 104;
+  const barW = size - padX * 2;
+  const barX = padX;
+  const barY = size - barH - 42;
+
+  g.save();
+  drawRoundedRect(g, barX, barY, barW, barH, 28);
+  g.fillStyle = 'rgba(24, 29, 54, 0.86)';
+  g.fill();
+  g.lineWidth = 3;
+  g.strokeStyle = 'rgba(255, 224, 178, 0.36)';
+  g.stroke();
+
+  // Inner dashed stitch
+  drawRoundedRect(g, barX + 10, barY + 10, barW - 20, barH - 20, 20);
+  g.setLineDash([10, 8]);
+  g.lineWidth = 2.2;
+  g.strokeStyle = 'rgba(255, 224, 178, 0.34)';
+  g.stroke();
+  g.setLineDash([]);
+
+  // Left: Scene title + app label
+  g.fillStyle = '#fff5e6';
+  g.font = '700 34px "Fredoka", system-ui, -apple-system, sans-serif';
+  g.textBaseline = 'middle';
+  g.fillText(sceneName, barX + 34, barY + 40);
+
+  g.fillStyle = 'rgba(255, 228, 190, 0.72)';
+  g.font = '600 21px "Fredoka", system-ui, -apple-system, sans-serif';
+  g.fillText('CozyColoring3D', barX + 34, barY + 74);
+
+  // Right: completion pill
+  const pctText = `${percent}% colored`;
+  g.font = '700 26px "Fredoka", system-ui, -apple-system, sans-serif';
+  const textW = g.measureText(pctText).width;
+  const pillW = textW + 44;
+  const pillH = 54;
+  const pillX = barX + barW - pillW - 28;
+  const pillY = barY + (barH - pillH) / 2;
+
+  drawRoundedRect(g, pillX, pillY, pillW, pillH, 27);
+  g.fillStyle = percent === 100 ? '#f6c576' : 'rgba(246, 197, 118, 0.2)';
+  g.fill();
+  g.lineWidth = 2;
+  g.strokeStyle = 'rgba(246, 197, 118, 0.65)';
+  g.stroke();
+
+  g.fillStyle = percent === 100 ? '#1b1d33' : '#ffdca3';
+  g.textAlign = 'center';
+  g.fillText(pctText, pillX + pillW / 2, pillY + pillH / 2 + 1);
+  g.restore();
 }
 
 function applyLightingToScene(

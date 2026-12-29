@@ -8,23 +8,31 @@ import {
   Palette,
   Redo2,
   RotateCcw,
+  Share2,
   Sparkles,
   Sun,
   Sunset,
   Undo2,
+  X,
 } from 'lucide-react';
 import { COLOR_PALETTES, LIGHT_COLOR_PALETTES, LIGHTING_PRESETS } from '../data/palettes';
+import { SCENES } from '../scenes';
 import {
   getCompletionStats,
+  hasAnySavedCustomLighting,
+  loadLightingTipState,
   loadRecentColors,
   loadSceneProgress,
+  markLightingCustomized,
+  markLightingTipShown,
   saveRecentColors,
   saveSceneProgress,
 } from '../storage';
 import type { ColorPalette, LightingSettings, SceneDefinition } from '../types';
 import { ColorPickerPopover } from './ColorPickerPopover';
 import { ConfettiBurst } from './ConfettiBurst';
-import { ThreeViewport } from './ThreeViewport';
+import { ShareModal } from './ShareModal';
+import { ThreeViewport, type ShareAngle, type ThreeViewportHandle } from './ThreeViewport';
 
 interface SceneEditorProps {
   scene: SceneDefinition;
@@ -108,6 +116,24 @@ function getInitialCustomOpen(): boolean {
   }
 }
 
+function getInitialShareOpen(): boolean {
+  try {
+    return new URLSearchParams(window.location.search).get('share') === '1';
+  } catch {
+    return false;
+  }
+}
+
+function getInitialLightingTipOpen(): boolean {
+  try {
+    return new URLSearchParams(window.location.search).get('lightingTip') === '1';
+  } catch {
+    return false;
+  }
+}
+
+const EARLY_LEVEL_COUNT = 5;
+
 export function SceneEditor({ scene, onBack }: SceneEditorProps) {
   const initial = useMemo(() => loadSceneProgress(scene), [scene]);
 
@@ -124,7 +150,11 @@ export function SceneEditor({ scene, onBack }: SceneEditorProps) {
   const [customPickerOpen, setCustomPickerOpen] = useState<boolean>(getInitialCustomOpen);
   const [confirmReset, setConfirmReset] = useState<ConfirmResetKind>(getInitialConfirmKind);
   const [celebrating, setCelebrating] = useState<boolean>(getInitialCelebrate);
+  const [shareOpen, setShareOpen] = useState<boolean>(getInitialShareOpen);
+  const [lightingTipOpen, setLightingTipOpen] = useState<boolean>(getInitialLightingTipOpen);
   const [resetViewNonce, setResetViewNonce] = useState<number>(0);
+
+  const viewportRef = useRef<ThreeViewportHandle | null>(null);
 
   // Undo / Redo stacks for object colors
   const [history, setHistory] = useState<Record<string, string>[]>([initial.colors]);
@@ -137,6 +167,8 @@ export function SceneEditor({ scene, onBack }: SceneEditorProps) {
 
   const updateLighting = useCallback(
     <K extends keyof LightingSettings>(key: K, value: LightingSettings[K]) => {
+      markLightingCustomized();
+      setLightingTipOpen(false);
       setLighting((prev) => ({ ...prev, [key]: value }));
     },
     []
@@ -266,6 +298,40 @@ export function SceneEditor({ scene, onBack }: SceneEditorProps) {
   const stats = useMemo(() => getCompletionStats(scene, colors), [scene, colors]);
   const prevPercentRef = useRef<number>(stats.percent);
 
+  const isEarlyLevel = useMemo(() => {
+    const idx = SCENES.findIndex((s) => s.id === scene.id);
+    return idx >= 0 && idx < EARLY_LEVEL_COUNT;
+  }, [scene.id]);
+
+  // One-time 80% lighting discovery tooltip on early levels when user hasn't touched lighting yet
+  useEffect(() => {
+    if (!isEarlyLevel || stats.percent < 80) return;
+    const tipState = loadLightingTipState();
+    if (tipState.hasCustomizedLighting) return;
+    if (hasAnySavedCustomLighting(SCENES)) {
+      markLightingCustomized();
+      return;
+    }
+    if (tipState.shownSceneIds.includes(scene.id)) return;
+    markLightingTipShown(scene.id);
+    setLightingTipOpen(true);
+  }, [isEarlyLevel, scene.id, stats.percent]);
+
+  const handleCaptureShareImage = useCallback(
+    async (angle: ShareAngle, showCaption: boolean) => {
+      return (
+        (await viewportRef.current?.captureShareImage({
+          angle,
+          backdropColor: lighting.backdropColor,
+          sceneName: scene.name,
+          percent: stats.percent,
+          showCaption,
+        })) ?? null
+      );
+    },
+    [lighting.backdropColor, scene.name, stats.percent]
+  );
+
   useEffect(() => {
     if (prevPercentRef.current < 100 && stats.percent === 100) {
       setCelebrating(true);
@@ -333,6 +399,7 @@ export function SceneEditor({ scene, onBack }: SceneEditorProps) {
       }}
     >
       <ThreeViewport
+        ref={viewportRef}
         sceneDef={scene}
         colors={colors}
         lighting={lighting}
@@ -398,6 +465,18 @@ export function SceneEditor({ scene, onBack }: SceneEditorProps) {
           <button
             type="button"
             className="icon-btn"
+            onClick={() => {
+              flushPendingRecent();
+              setShareOpen(true);
+            }}
+            title="Share or save scene image"
+            aria-label="Share scene"
+          >
+            <Share2 size={16} />
+          </button>
+          <button
+            type="button"
+            className="icon-btn"
             onClick={handleResetSceneColors}
             disabled={Object.keys(colors).length === 0}
             title="Clear all colors in this scene"
@@ -423,6 +502,53 @@ export function SceneEditor({ scene, onBack }: SceneEditorProps) {
 
       {/* Unified Bottom Coloring & Lighting Dock */}
       <footer className="color-dock">
+        {/* One-time 80% lighting discovery tooltip on early levels */}
+        {lightingTipOpen && (
+          <div className="lighting-tip-card" role="status" aria-live="polite">
+            <div className="lighting-tip-head">
+              <span className="lighting-tip-icon" aria-hidden="true">
+                <Sun size={16} />
+              </span>
+              <div className="lighting-tip-copy">
+                <strong>Try changing the lighting!</strong>
+                <p>
+                  Shifting the sun, lamp, or mood lighting might change what colors you pick.
+                </p>
+              </div>
+              <button
+                type="button"
+                className="icon-btn subtle"
+                onClick={() => setLightingTipOpen(false)}
+                aria-label="Dismiss lighting tip"
+              >
+                <X size={14} />
+              </button>
+            </div>
+            <div className="lighting-tip-actions">
+              <button
+                type="button"
+                className="chip-btn active"
+                onClick={() => {
+                  flushPendingRecent();
+                  setDockMode('lights');
+                  setCustomPickerOpen(false);
+                  setLightingTipOpen(false);
+                }}
+              >
+                <Sun size={13} />
+                <span>Try Lights</span>
+              </button>
+              <button
+                type="button"
+                className="chip-btn"
+                onClick={() => setLightingTipOpen(false)}
+              >
+                <span>Got it</span>
+              </button>
+            </div>
+            <span className="lighting-tip-caret" aria-hidden="true" />
+          </div>
+        )}
 
         {/* Mode switch (Objects vs Lights) + contextual actions */}
         <div className="dock-top-row">
@@ -679,7 +805,11 @@ export function SceneEditor({ scene, onBack }: SceneEditorProps) {
                     key={preset.id}
                     type="button"
                     className="mood-preset-pill"
-                    onClick={() => setLighting({ ...preset.lighting })}
+                    onClick={() => {
+                      markLightingCustomized();
+                      setLightingTipOpen(false);
+                      setLighting({ ...preset.lighting });
+                    }}
                     title={preset.name}
                   >
                     <span
@@ -704,6 +834,16 @@ export function SceneEditor({ scene, onBack }: SceneEditorProps) {
           <Sparkles size={16} />
           <span>{scene.name} — 100% colored!</span>
         </div>
+      )}
+
+      {shareOpen && (
+        <ShareModal
+          sceneId={scene.id}
+          sceneName={scene.name}
+          percent={stats.percent}
+          captureImage={handleCaptureShareImage}
+          onClose={() => setShareOpen(false)}
+        />
       )}
 
       {confirmReset && (

@@ -3,7 +3,13 @@ import type { LightingSettings, SceneDefinition, SceneProgress } from './types';
 
 const STORAGE_KEY = 'cozy-coloring-3d:progress:v1';
 const RECENT_COLORS_KEY = 'cozy-coloring-3d:recent-colors:v1';
+const LIGHTING_TIP_KEY = 'cozy-coloring-3d:lighting-tip:v1';
 const MAX_RECENT_COLORS = 10;
+
+export interface LightingTipState {
+  hasCustomizedLighting: boolean;
+  shownSceneIds: string[];
+}
 
 type ProgressStore = Record<string, SceneProgress>;
 
@@ -30,6 +36,16 @@ export async function hydrateProgressStorage(): Promise<void> {
       const localRecent = localStorage.getItem(RECENT_COLORS_KEY);
       if (localRecent) {
         await Preferences.set({ key: RECENT_COLORS_KEY, value: localRecent });
+      }
+    }
+
+    const { value: nativeTip } = await Preferences.get({ key: LIGHTING_TIP_KEY });
+    if (nativeTip) {
+      localStorage.setItem(LIGHTING_TIP_KEY, nativeTip);
+    } else {
+      const localTip = localStorage.getItem(LIGHTING_TIP_KEY);
+      if (localTip) {
+        await Preferences.set({ key: LIGHTING_TIP_KEY, value: localTip });
       }
     }
   } catch {
@@ -132,4 +148,71 @@ export function getCompletionStats(scene: SceneDefinition, colors: Record<string
   const colored = scene.objects.filter((obj) => Boolean(colors[obj.id])).length;
   const percent = total === 0 ? 0 : Math.round((colored / total) * 100);
   return { colored, total, percent };
+}
+
+export function loadLightingTipState(): LightingTipState {
+  try {
+    const raw = localStorage.getItem(LIGHTING_TIP_KEY);
+    if (!raw) return { hasCustomizedLighting: false, shownSceneIds: [] };
+    const parsed = JSON.parse(raw) as Partial<LightingTipState>;
+    return {
+      hasCustomizedLighting: Boolean(parsed.hasCustomizedLighting),
+      shownSceneIds: Array.isArray(parsed.shownSceneIds)
+        ? parsed.shownSceneIds.filter((s): s is string => typeof s === 'string')
+        : [],
+    };
+  } catch {
+    return { hasCustomizedLighting: false, shownSceneIds: [] };
+  }
+}
+
+function saveLightingTipState(state: LightingTipState): void {
+  const serialized = JSON.stringify(state);
+  try {
+    localStorage.setItem(LIGHTING_TIP_KEY, serialized);
+  } catch {
+    // Ignore storage quota / private mode errors
+  }
+  void Preferences.set({ key: LIGHTING_TIP_KEY, value: serialized }).catch(() => {
+    // Ignore native preference write errors
+  });
+}
+
+export function markLightingCustomized(): void {
+  const state = loadLightingTipState();
+  if (state.hasCustomizedLighting) return;
+  saveLightingTipState({ ...state, hasCustomizedLighting: true });
+}
+
+export function markLightingTipShown(sceneId: string): void {
+  const state = loadLightingTipState();
+  if (state.shownSceneIds.includes(sceneId)) return;
+  saveLightingTipState({
+    ...state,
+    shownSceneIds: [...state.shownSceneIds, sceneId],
+  });
+}
+
+export function hasAnySavedCustomLighting(scenes: SceneDefinition[]): boolean {
+  const store = readStore();
+  for (const scene of scenes) {
+    const saved = store[scene.id]?.lighting;
+    if (!saved) continue;
+    const def = scene.defaultLighting;
+    if (
+      saved.ambientColor?.toLowerCase() !== def.ambientColor.toLowerCase() ||
+      saved.ambientIntensity !== def.ambientIntensity ||
+      saved.sunColor?.toLowerCase() !== def.sunColor.toLowerCase() ||
+      saved.sunIntensity !== def.sunIntensity ||
+      saved.sunAzimuth !== def.sunAzimuth ||
+      saved.sunElevation !== def.sunElevation ||
+      saved.accentColor?.toLowerCase() !== def.accentColor.toLowerCase() ||
+      saved.accentIntensity !== def.accentIntensity ||
+      saved.accentEnabled !== def.accentEnabled ||
+      saved.backdropColor?.toLowerCase() !== def.backdropColor.toLowerCase()
+    ) {
+      return true;
+    }
+  }
+  return false;
 }
