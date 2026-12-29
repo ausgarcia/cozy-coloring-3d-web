@@ -1,13 +1,14 @@
 import * as THREE from 'three';
 import type { ColorableObjectMeta, SceneDefinition } from '../types';
 import { box, cone, createSceneBuilder, cylinder, sphere, torus } from './geometryHelpers';
+import { buildPiercedWall, makeDetailedCat, makeWindowFrame } from './sceneKit';
 
 const OBJECTS: ColorableObjectMeta[] = [
   { id: 'floor', label: 'Wood Floor', category: 'Room', defaultClayColor: '#e6dfd5', roughness: 0.85 },
   { id: 'wall-left', label: 'Left Wall', category: 'Room', defaultClayColor: '#f2ede6', roughness: 0.9 },
   { id: 'wall-right', label: 'Right Wall', category: 'Room', defaultClayColor: '#eee8df', roughness: 0.9 },
   { id: 'window-frame', label: 'Window Frame', category: 'Room', defaultClayColor: '#e0d8cc', roughness: 0.72 },
-  { id: 'window-sky', label: 'Window Sky', category: 'Room', defaultClayColor: '#dfe5ea', roughness: 0.35 },
+  { id: 'window-sky', label: 'Window Sky', category: 'Room', defaultClayColor: '#dfe5ea', roughness: 0.25, opacity: 0.28 },
   { id: 'rug', label: 'Woven Rug', category: 'Decor', defaultClayColor: '#ece5da', roughness: 0.95 },
   { id: 'desk', label: 'Study Desk', category: 'Furniture', defaultClayColor: '#e4dcd0', roughness: 0.75 },
   { id: 'desk-chair', label: 'Desk Chair', category: 'Furniture', defaultClayColor: '#dfd7cb', roughness: 0.78 },
@@ -59,23 +60,16 @@ export const cozyStudyScene: SceneDefinition = {
       box(0.3, 3.6, 5.4, m, [-2.55, 1.8, 0]),
     ]);
 
-    // Right back wall (along z = -2.55)
-    addColorable(metaById['wall-right'], (m) => [
-      box(5.1, 3.6, 0.3, m, [0.15, 1.8, -2.55]),
-    ]);
+    const studyWindow = { center: 0.65, width: 1.7, yCenter: 2.1, height: 1.4 };
 
-    // Window on back-right wall
-    addColorable(metaById['window-frame'], (m) => [
-      box(1.9, 0.12, 0.16, m, [0.65, 2.85, -2.36]),
-      box(1.9, 0.14, 0.22, m, [0.65, 1.35, -2.34]),
-      box(0.12, 1.5, 0.16, m, [-0.24, 2.1, -2.36]),
-      box(0.12, 1.5, 0.16, m, [1.54, 2.1, -2.36]),
-      box(0.08, 1.44, 0.12, m, [0.65, 2.1, -2.36]),
-      box(1.72, 0.08, 0.12, m, [0.65, 2.12, -2.36]),
-    ]);
+    // Right back wall (along z = -2.55) pierced for real cut-through window
+    addColorable(metaById['wall-right'], (m) => buildPiercedWall('back', 3.6, m, studyWindow));
+
+    // Window frame & translucent glass on back-right wall
+    addColorable(metaById['window-frame'], (m) => makeWindowFrame('back', studyWindow, m));
 
     addColorable(metaById['window-sky'], (m) => [
-      box(1.7, 1.4, 0.06, m, [0.65, 2.1, -2.39]),
+      box(1.7, 1.4, 0.04, m, [0.65, 2.1, -2.55]),
     ]);
 
     // Woven Rug
@@ -219,19 +213,9 @@ export const cozyStudyScene: SceneDefinition = {
     });
 
     // Sleeping Cat curled up on the rug!
-    addColorable(metaById['cat'], (m) => {
-      const g = new THREE.Group();
-      g.position.set(0.05, 0.05, 0.72);
-      g.rotation.y = 0.5;
-      g.add(
-        sphere(0.32, m, [0, 0.16, 0], [1.2, 0.62, 0.95]),
-        sphere(0.18, m, [0.3, 0.2, 0.1], [1, 0.92, 0.95]),
-        cone(0.065, 0.13, 4, m, [0.26, 0.36, 0.0], [0, 0, 0.15]),
-        cone(0.065, 0.13, 4, m, [0.34, 0.36, 0.18], [0, 0, -0.1]),
-        torus(0.26, 0.045, m, [-0.08, 0.1, 0.08], [Math.PI / 2, 0, 0.8])
-      );
-      return g;
-    });
+    addColorable(metaById['cat'], (m) =>
+      makeDetailedCat('curled', [-0.14, 0.05, 0.88], -0.45, 1.05, m)
+    );
 
     return { root, objects, lampBulbMaterial };
   },

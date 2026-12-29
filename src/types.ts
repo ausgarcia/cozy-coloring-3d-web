@@ -20,6 +20,7 @@ export interface ColorableObjectMeta {
   defaultClayColor: string;
   roughness?: number;
   metalness?: number;
+  opacity?: number;
 }
 
 export interface RegisteredObject {

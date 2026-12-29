@@ -1,6 +1,22 @@
 import type { SceneDefinition } from '../types';
-import { box, cone, cylinder, sphere, torus } from './geometryHelpers';
-import { addCutawayWalls, defineScene, makePlantParts } from './sceneKit';
+import {
+  arcWall,
+  box,
+  cone,
+  curvedPortholeFrame,
+  curvedPortholeGlass,
+  cylinder,
+  piercedArcWall,
+  sphere,
+  torus,
+} from './geometryHelpers';
+import {
+  addCutawayWalls,
+  defineScene,
+  makeDetailedCat,
+  makePlantParts,
+  makeWindowFrame,
+} from './sceneKit';
 
 /** 16. Alchemist Workshop */
 const alchemistWorkshop = defineScene({
@@ -23,11 +39,29 @@ const alchemistWorkshop = defineScene({
     backdropColor: '#100d1d',
   },
   populate(s) {
-    addCutawayWalls(s, { floorLabel: 'Flagstone Floor', leftLabel: 'Stone Left Wall', backLabel: 'Apothecary Wall', wallHeight: 3.7 });
+    const alchWin = { center: 0.35, width: 1.02, yCenter: 2.38, height: 1.56 };
+    addCutawayWalls(s, {
+      floorLabel: 'Flagstone Floor',
+      leftLabel: 'Stone Left Wall',
+      backLabel: 'Apothecary Wall',
+      wallHeight: 3.7,
+      leftWindow: alchWin,
+    });
 
-    // Tall apothecary potion shelves on back wall
+    // Tall open-front apothecary potion shelves on back wall
     s.part('apothecary-shelf', 'Potion Shelves', 'Furniture', '#dcd2c4', (m) => [
-      box(3.4, 2.95, 0.56, m, [-0.1, 1.48, -2.06]),
+      // Back panel
+      box(3.4, 2.95, 0.08, m, [-0.1, 1.48, -2.3]),
+      // Left, right & center dividers
+      box(0.1, 2.95, 0.54, m, [-1.75, 1.48, -2.06]),
+      box(0.1, 2.95, 0.54, m, [-0.1, 1.48, -2.06]),
+      box(0.1, 2.95, 0.54, m, [1.55, 1.48, -2.06]),
+      // Top cap, base & open shelves aligned beneath the potion flasks
+      box(3.46, 0.1, 0.58, m, [-0.1, 2.94, -2.06]),
+      box(3.4, 0.08, 0.54, m, [-0.1, 2.18, -2.06]),
+      box(3.4, 0.08, 0.54, m, [-0.1, 1.43, -2.06]),
+      box(3.4, 0.08, 0.54, m, [-0.1, 0.72, -2.06]),
+      box(3.46, 0.12, 0.58, m, [-0.1, 0.06, -2.06]),
     ]);
 
     // Potion flasks across shelves (2 distinct colorable potion groups!)
@@ -108,15 +142,20 @@ const alchemistWorkshop = defineScene({
       box(0.56, 0.1, 0.42, m, [1.45, 1.18, 1.25], [0.35, -0.45, 0]),
     ]);
 
-    // Hanging dried herbs + gothic arched window on left wall
-    s.part('arch-window', 'Arched Window', 'Room', '#dfd9d2', (m) => [
-      box(0.16, 1.35, 1.15, m, [-2.36, 2.25, 0.35]),
-      cylinder(0.58, 0.58, 0.16, 18, m, [-2.36, 2.92, 0.35], [0, 0, Math.PI / 2]),
-    ]);
+    // Hollow stone window frame + mullions around the real cut-through left window
+    s.part('arch-window', 'Arched Window', 'Room', '#dfd9d2', (m) => makeWindowFrame('left', alchWin, m));
     s.part('hanging-herbs', 'Dried Herb Bundles', 'Plants', '#dde5d9', (m) => [
-      cone(0.14, 0.45, 8, m, [-1.5, 2.85, -1.35], [Math.PI, 0, 0]),
-      cone(0.14, 0.45, 8, m, [-0.95, 2.92, -1.35], [Math.PI, 0, 0]),
-      cone(0.14, 0.45, 8, m, [-0.4, 2.88, -1.35], [Math.PI, 0, 0]),
+      // Wall-mounted wooden drying bar + brackets above the potion shelves on the back wall
+      cylinder(0.03, 0.03, 1.55, 8, m, [-0.9, 3.38, -2.18], [0, 0, Math.PI / 2]),
+      box(0.06, 0.06, 0.24, m, [-1.58, 3.38, -2.3]),
+      box(0.06, 0.06, 0.24, m, [-0.22, 3.38, -2.3]),
+      // Twine cords + hanging dried herb bundles
+      cylinder(0.014, 0.014, 0.2, 6, m, [-1.35, 3.28, -2.18]),
+      cone(0.12, 0.34, 8, m, [-1.35, 3.06, -2.18], [Math.PI, 0, 0]),
+      cylinder(0.014, 0.014, 0.16, 6, m, [-0.9, 3.3, -2.18]),
+      cone(0.12, 0.34, 8, m, [-0.9, 3.1, -2.18], [Math.PI, 0, 0]),
+      cylinder(0.014, 0.014, 0.2, 6, m, [-0.45, 3.28, -2.18]),
+      cone(0.12, 0.34, 8, m, [-0.45, 3.06, -2.18], [Math.PI, 0, 0]),
     ]);
     s.part('alch-candles', 'Floor Candles', 'Lighting', '#f5eee3', (m) => [
       cylinder(0.07, 0.07, 0.38, 10, m, [-1.1, 0.19, 1.55]),
@@ -147,96 +186,129 @@ const clockworkObservatory = defineScene({
     backdropColor: '#0c1022',
   },
   populate(s) {
-    addCutawayWalls(s, { floorLabel: 'Observatory Wood', leftLabel: 'Dome Left Wall', backLabel: 'Dome Back Wall', wallHeight: 3.7 });
+    // Round cutaway observatory tower room (circular wooden floor + curved dome walls)
+    s.part('floor', 'Observatory Wood', 'Room', '#e2dcd2', (m) => [
+      cylinder(2.78, 2.84, 0.36, 40, m, [0, -0.18, 0]),
+    ], { roughness: 0.9 });
+    s.part('wall-left', 'Dome Left Wall', 'Room', '#eae5dc', (m) => [
+      // Curved dome wall pierced with a true circular porthole at angle=π, y=2.25, r=0.64
+      piercedArcWall(2.48, 2.78, 3.65, Math.PI * 0.72, Math.PI * 1.25, Math.PI, 2.25, 0.64, m, 0),
+      arcWall(2.42, 2.84, 0.16, Math.PI * 0.72, Math.PI * 1.25, 24, m, 3.62),
+    ], { roughness: 0.92 });
+    s.part('wall-back', 'Dome Back Wall', 'Room', '#e6e1d8', (m) => [
+      arcWall(2.48, 2.78, 3.65, Math.PI * 1.25, Math.PI * 1.78, 24, m, 0),
+      arcWall(2.42, 2.84, 0.16, Math.PI * 1.25, Math.PI * 1.78, 24, m, 3.62),
+    ], { roughness: 0.92 });
 
-    // Celestial brass floor inlay
+    // Celestial brass floor inlay centered in the round room
     s.part('floor-compass', 'Brass Compass Inlay', 'Decor', '#ece2ce', (m) => [
-      torus(1.65, 0.04, m, [0.05, 0.02, 0.15], [Math.PI / 2, 0, 0]),
-      torus(0.95, 0.03, m, [0.05, 0.02, 0.15], [Math.PI / 2, 0, 0]),
+      torus(1.65, 0.04, m, [0.0, 0.02, 0.0], [Math.PI / 2, 0, 0]),
+      torus(0.95, 0.03, m, [0.0, 0.02, 0.0], [Math.PI / 2, 0, 0]),
     ], { metalness: 0.45, roughness: 0.35 });
 
     // Giant Central Brass Orrery (pedestal + rings + glowing sun + planets!)
     s.part('orrery-base', 'Orrery Pedestal', 'Furniture', '#dfd4c5', (m) => [
-      cylinder(0.56, 0.68, 0.72, 18, m, [0.05, 0.36, 0.15]),
-      cylinder(0.64, 0.64, 0.1, 18, m, [0.05, 0.76, 0.15]),
+      cylinder(0.56, 0.68, 0.72, 18, m, [0.0, 0.36, 0.0]),
+      cylinder(0.64, 0.64, 0.1, 18, m, [0.0, 0.76, 0.0]),
     ]);
     s.part('orrery-rings', 'Brass Orbit Rings', 'Props', '#ede2cc', (m) => [
-      cylinder(0.05, 0.05, 0.95, 10, m, [0.05, 1.25, 0.15]),
-      torus(0.62, 0.025, m, [0.05, 1.65, 0.15], [Math.PI / 2, 0, 0]),
-      torus(1.02, 0.028, m, [0.05, 1.65, 0.15], [Math.PI / 2 + 0.18, 0.12, 0]),
-      torus(1.38, 0.028, m, [0.05, 1.65, 0.15], [Math.PI / 2 - 0.16, -0.15, 0]),
+      cylinder(0.05, 0.05, 0.95, 10, m, [0.0, 1.25, 0.0]),
+      torus(0.62, 0.025, m, [0.0, 1.65, 0.0], [Math.PI / 2, 0, 0]),
+      torus(1.02, 0.028, m, [0.0, 1.65, 0.0], [Math.PI / 2 + 0.18, 0.12, 0]),
+      torus(1.38, 0.028, m, [0.0, 1.65, 0.0], [Math.PI / 2 - 0.16, -0.15, 0]),
     ], { metalness: 0.55, roughness: 0.28 });
     s.part('orrery-sun', 'Central Sun Orb', 'Lighting', '#f6e8c8', (m) => [
-      sphere(0.24, m, [0.05, 1.68, 0.15]),
+      sphere(0.24, m, [0.0, 1.68, 0.0]),
     ], { roughness: 0.25 });
-    s.bulb([0.05, 1.68, 0.15], 0.14);
+    s.bulb([0.0, 1.68, 0.0], 0.14);
     s.part('orrery-planets', 'Orbiting Planets', 'Props', '#dfe6f0', (m) => [
-      sphere(0.11, m, [0.66, 1.66, 0.15]),
-      sphere(0.16, m, [-0.85, 1.82, 0.62]),
-      sphere(0.18, m, [1.18, 1.48, -0.58]),
-      torus(0.26, 0.03, m, [1.18, 1.48, -0.58], [1.2, 0.3, 0]),
-      sphere(0.12, m, [-0.55, 1.54, -1.08]),
+      sphere(0.11, m, [0.61, 1.66, 0.0]),
+      sphere(0.16, m, [-0.9, 1.82, 0.47]),
+      sphere(0.18, m, [1.13, 1.48, -0.73]),
+      torus(0.26, 0.03, m, [1.13, 1.48, -0.73], [1.2, 0.3, 0]),
+      sphere(0.12, m, [-0.6, 1.54, -1.23]),
     ]);
 
-    // Giant Clockwork Wall Gears on back wall
+    // Giant Clockwork Wall Gears hugging the curved back dome wall
     s.part('wall-gears', 'Clockwork Gears', 'Decor', '#e8dcc8', (m) => [
-      torus(0.68, 0.1, m, [-0.85, 2.35, -2.32]),
-      cylinder(0.22, 0.22, 0.1, 14, m, [-0.85, 2.35, -2.32], [Math.PI / 2, 0, 0]),
-      torus(0.46, 0.08, m, [0.18, 2.75, -2.32]),
-      cylinder(0.15, 0.15, 0.09, 12, m, [0.18, 2.75, -2.32], [Math.PI / 2, 0, 0]),
-      torus(0.38, 0.07, m, [0.65, 2.02, -2.32]),
+      torus(0.66, 0.1, m, [-0.68, 2.38, -2.35], [0, 0.28, 0]),
+      cylinder(0.21, 0.21, 0.1, 14, m, [-0.68, 2.38, -2.35], [Math.PI / 2, 0, -0.28]),
+      torus(0.44, 0.08, m, [0.22, 2.74, -2.42], [0, -0.09, 0]),
+      cylinder(0.14, 0.14, 0.09, 12, m, [0.22, 2.74, -2.42], [Math.PI / 2, 0, 0.09]),
+      torus(0.36, 0.07, m, [0.68, 2.04, -2.34], [0, -0.28, 0]),
     ], { metalness: 0.48, roughness: 0.32 });
 
-    // Round Porthole Star Window on left wall
+    // Round Celestial Rose Window cut right through the curved left wall (angle = 180°)
     s.part('porthole-frame', 'Porthole Frame', 'Room', '#e2d7c6', (m) => [
-      torus(0.76, 0.11, m, [-2.36, 2.25, 0.25], [0, Math.PI / 2, 0]),
+      curvedPortholeFrame(2.48, 2.78, Math.PI, 2.25, 0.64, 'rose', m),
     ], { metalness: 0.3 });
     s.part('porthole-sky', 'Starry Porthole', 'Room', '#dce4f0', (m) => [
-      cylinder(0.7, 0.7, 0.06, 24, m, [-2.38, 2.25, 0.25], [0, 0, Math.PI / 2]),
-    ], { roughness: 0.25 });
+      curvedPortholeGlass(2.63, Math.PI, 2.25, 0.635, m),
+    ], { roughness: 0.2, opacity: 0.24 });
 
-    // Astronomer Drafting Desk + Scroll + Chair on left
+    // Astronomer Drafting Desk + Scroll + Chair tucked along the left inner curve
     s.part('drafting-desk', 'Drafting Desk', 'Furniture', '#e0d5c6', (m) => [
-      box(1.12, 0.1, 1.72, m, [-1.72, 0.96, -0.35], [0, 0, -0.14]),
-      box(0.09, 0.92, 0.09, m, [-2.18, 0.46, -1.1]),
-      box(0.09, 0.92, 0.09, m, [-1.26, 0.46, -1.1]),
-      box(0.09, 0.92, 0.09, m, [-2.18, 0.46, 0.4]),
-      box(0.09, 0.92, 0.09, m, [-1.26, 0.46, 0.4]),
+      box(0.98, 0.1, 1.48, m, [-1.62, 0.96, 0.15], [0, 0, -0.14]),
+      box(0.09, 0.92, 0.09, m, [-2.02, 0.46, -0.5]),
+      box(0.09, 0.92, 0.09, m, [-1.22, 0.46, -0.5]),
+      box(0.09, 0.92, 0.09, m, [-2.02, 0.46, 0.8]),
+      box(0.09, 0.92, 0.09, m, [-1.22, 0.46, 0.8]),
     ]);
     s.part('star-scroll', 'Star Chart Scroll', 'Props', '#f4eee4', (m) => [
-      box(0.72, 0.04, 1.05, m, [-1.68, 1.03, -0.35], [0, 0, -0.14]),
-      cylinder(0.06, 0.06, 0.74, 12, m, [-1.68, 1.06, 0.2], [0, 0, Math.PI / 2]),
+      box(0.66, 0.04, 0.96, m, [-1.58, 1.03, 0.15], [0, 0, -0.14]),
+      cylinder(0.055, 0.055, 0.68, 12, m, [-1.58, 1.06, 0.65], [0, 0, Math.PI / 2]),
     ]);
     s.part('astro-chair', 'Velvet Chair', 'Furniture', '#eae0d6', (m) => [
-      cylinder(0.36, 0.34, 0.12, 18, m, [-0.85, 0.56, 1.55]),
-      box(0.68, 0.65, 0.14, m, [-0.85, 0.92, 1.88]),
-      cylinder(0.05, 0.06, 0.52, 10, m, [-0.85, 0.26, 1.55]),
-      cylinder(0.28, 0.3, 0.06, 16, m, [-0.85, 0.03, 1.55]),
+      // Velvet swivel seat facing the drafting desk (-X)
+      cylinder(0.34, 0.32, 0.12, 18, m, [-0.88, 0.56, 1.02]),
+      // Connected backrest + spine post on +X side
+      box(0.12, 0.56, 0.6, m, [-0.58, 0.88, 1.02], [0, 0, -0.08]),
+      cylinder(0.04, 0.04, 0.28, 8, m, [-0.63, 0.64, 1.02], [0, 0, -0.25]),
+      // Pedestal stem & base
+      cylinder(0.05, 0.06, 0.52, 10, m, [-0.88, 0.26, 1.02]),
+      cylinder(0.27, 0.29, 0.06, 16, m, [-0.88, 0.03, 1.02]),
     ]);
 
-    // Tall Observatory Bookshelf + Stacked Atlases in back right
+    // Open-front Observatory Bookshelf + Stacked Atlases angled along the back-right curve
+    const shX = 1.18;
+    const shZ = -1.62;
+    const shRy = -0.35;
+    const shCos = Math.cos(shRy);
+    const shSin = Math.sin(shRy);
+    const shPt = (lx: number, ly: number, lz: number): [number, number, number] => [
+      shX + lx * shCos + lz * shSin,
+      ly,
+      shZ - lx * shSin + lz * shCos,
+    ];
     s.part('astro-shelf', 'Atlas Bookcase', 'Furniture', '#dfd4c5', (m) => [
-      box(1.35, 2.55, 0.56, m, [1.55, 1.28, -2.05]),
+      box(1.26, 2.52, 0.08, m, shPt(0, 1.26, -0.24), [0, shRy, 0]),
+      box(0.1, 2.52, 0.5, m, shPt(-0.58, 1.26, 0), [0, shRy, 0]),
+      box(0.1, 2.52, 0.5, m, shPt(0.58, 1.26, 0), [0, shRy, 0]),
+      box(1.3, 0.1, 0.54, m, shPt(0, 2.52, 0), [0, shRy, 0]),
+      box(1.26, 0.08, 0.5, m, shPt(0, 1.84, 0), [0, shRy, 0]),
+      box(1.26, 0.08, 0.5, m, shPt(0, 1.26, 0), [0, shRy, 0]),
+      box(1.26, 0.08, 0.5, m, shPt(0, 0.66, 0), [0, shRy, 0]),
+      box(1.3, 0.12, 0.54, m, shPt(0, 0.06, 0), [0, shRy, 0]),
     ]);
     s.part('atlas-books', 'Star Atlases', 'Props', '#eae1d6', (m) => [
-      box(0.16, 0.42, 0.32, m, [1.15, 2.1, -1.94]),
-      box(0.16, 0.46, 0.32, m, [1.38, 2.12, -1.94]),
-      box(0.16, 0.4, 0.32, m, [1.62, 2.09, -1.94]),
-      box(0.16, 0.44, 0.32, m, [1.86, 2.11, -1.94]),
-      box(0.46, 0.14, 0.34, m, [1.55, 1.38, -1.94]),
-      box(0.42, 0.14, 0.32, m, [1.55, 1.52, -1.94]),
+      box(0.16, 0.42, 0.3, m, shPt(-0.36, 2.09, 0.06), [0, shRy, 0]),
+      box(0.16, 0.46, 0.3, m, shPt(-0.14, 2.11, 0.06), [0, shRy, 0]),
+      box(0.16, 0.4, 0.3, m, shPt(0.1, 2.08, 0.06), [0, shRy, 0]),
+      box(0.16, 0.44, 0.3, m, shPt(0.34, 2.1, 0.06), [0, shRy, 0]),
+      box(0.46, 0.14, 0.32, m, shPt(0, 1.37, 0.06), [0, shRy, 0]),
+      box(0.42, 0.14, 0.3, m, shPt(0, 1.51, 0.06), [0, shRy, 0]),
     ]);
 
     // Antique Standing Astrolabe / Telescope in front right
     s.part('standing-scope', 'Brass Astrolabe', 'Props', '#ede3d0', (m) => [
-      cylinder(0.26, 0.3, 0.08, 16, m, [1.72, 0.04, 1.35]),
-      cylinder(0.05, 0.06, 1.05, 10, m, [1.72, 0.56, 1.35]),
-      torus(0.38, 0.035, m, [1.72, 1.42, 1.35], [0.3, 0.4, 0]),
-      torus(0.28, 0.03, m, [1.72, 1.42, 1.35], [-0.4, -0.3, 0]),
+      cylinder(0.26, 0.3, 0.08, 16, m, [1.52, 0.04, 1.18]),
+      cylinder(0.05, 0.06, 1.05, 10, m, [1.52, 0.56, 1.18]),
+      torus(0.38, 0.035, m, [1.52, 1.42, 1.18], [0.3, 0.4, 0]),
+      torus(0.28, 0.03, m, [1.52, 1.42, 1.18], [-0.4, -0.3, 0]),
     ], { metalness: 0.5, roughness: 0.3 });
 
-    // Potted fern in front left
-    const plant = makePlantParts(-1.82, 0, 1.65, 0.85);
+    // Potted fern in front left (tucked cleanly inside the circular floor)
+    const plant = makePlantParts(-1.28, 0, 1.72, 0.85);
     s.part('obs-pot', 'Brass Planter', 'Plants', '#e3d9cc', plant.pot);
     s.part('obs-leaves', 'Tower Fern', 'Plants', '#dfe6dc', plant.leaves);
   },
@@ -263,20 +335,25 @@ const cozyTrainCar = defineScene({
     backdropColor: '#121322',
   },
   populate(s) {
-    addCutawayWalls(s, { floorLabel: 'Compartment Floor', leftLabel: 'Window Wall', backLabel: 'Wood Panel Wall', wallHeight: 3.55 });
+    const trainWin = { center: -0.15, width: 2.58, yCenter: 1.98, height: 1.42 };
+    addCutawayWalls(s, {
+      floorLabel: 'Compartment Floor',
+      leftLabel: 'Window Wall',
+      backLabel: 'Wood Panel Wall',
+      wallHeight: 3.55,
+      leftWindow: trainWin,
+    });
 
     // Runner carpet down train aisle
     s.part('aisle-runner', 'Aisle Carpet Runner', 'Decor', '#ece1d6', (m) => [
       box(1.55, 0.04, 4.85, m, [1.28, 0.02, 0.1]),
     ], { roughness: 0.96 });
 
-    // Panoramic framed train window + starry night view + curtains
-    s.part('train-window-frame', 'Window Frame', 'Room', '#dfd4c5', (m) => [
-      box(0.16, 1.65, 2.85, m, [-2.36, 1.98, -0.15]),
-    ]);
+    // Panoramic framed train window (real cut-through opening + translucent glass + curtains)
+    s.part('train-window-frame', 'Window Frame', 'Room', '#dfd4c5', (m) => makeWindowFrame('left', trainWin, m));
     s.part('train-window-view', 'Night Window Glass', 'Room', '#d8e2ee', (m) => [
-      box(0.08, 1.42, 2.58, m, [-2.31, 1.98, -0.15]),
-    ], { roughness: 0.25 });
+      box(0.04, 1.42, 2.58, m, [-2.55, 1.98, -0.15]),
+    ], { roughness: 0.22, opacity: 0.26 });
     s.part('curtains', 'Window Curtains', 'Decor', '#eee3d8', (m) => [
       box(0.16, 1.68, 0.42, m, [-2.22, 1.98, -1.35]),
       box(0.16, 1.68, 0.42, m, [-2.22, 1.98, 1.05]),
@@ -380,15 +457,20 @@ const artistAtelier = defineScene({
     backdropColor: '#131522',
   },
   populate(s) {
-    addCutawayWalls(s, { floorLabel: 'Paint Studio Floor', leftLabel: 'Brick Left Wall', backLabel: 'Gallery Back Wall', wallHeight: 3.7 });
+    const atelierWin = { center: 0.2, width: 1.92, yCenter: 1.98, height: 2.12 };
+    addCutawayWalls(s, {
+      floorLabel: 'Paint Studio Floor',
+      leftLabel: 'Brick Left Wall',
+      backLabel: 'Gallery Back Wall',
+      wallHeight: 3.7,
+      leftWindow: atelierWin,
+    });
 
-    // Tall Studio Window on left wall
-    s.part('studio-win-frame', 'Tall Studio Window', 'Room', '#e0d6c8', (m) => [
-      box(0.16, 2.35, 2.15, m, [-2.36, 1.98, 0.2]),
-    ]);
+    // Tall Studio Window on left wall (real cut-through opening + hollow frame + translucent glass)
+    s.part('studio-win-frame', 'Tall Studio Window', 'Room', '#e0d6c8', (m) => makeWindowFrame('left', atelierWin, m));
     s.part('studio-win-glass', 'North Light Glass', 'Room', '#e0e9f0', (m) => [
-      box(0.08, 2.12, 1.92, m, [-2.31, 1.98, 0.2]),
-    ], { roughness: 0.22 });
+      box(0.04, 2.12, 1.92, m, [-2.55, 1.98, 0.2]),
+    ], { roughness: 0.2, opacity: 0.25 });
 
     // Paint-splattered canvas dropcloth rug
     s.part('dropcloth', 'Canvas Dropcloth', 'Decor', '#f1ebe2', (m) => [
@@ -500,7 +582,14 @@ const catCafeLounge = defineScene({
     backdropColor: '#141524',
   },
   populate(s) {
-    addCutawayWalls(s, { floorLabel: 'Warm Oak Floor', leftLabel: 'Cafe Left Wall', backLabel: 'Climbing Wall', wallHeight: 3.65 });
+    const cafeWin = { center: 0.65, width: 1.62, yCenter: 2.02, height: 1.34 };
+    addCutawayWalls(s, {
+      floorLabel: 'Warm Oak Floor',
+      leftLabel: 'Cafe Left Wall',
+      backLabel: 'Climbing Wall',
+      wallHeight: 3.65,
+      leftWindow: cafeWin,
+    });
 
     // Multi-tier Cat Tree Tower in back-left corner
     s.part('cat-tree-posts', 'Scratching Posts', 'Furniture', '#e4d8c6', (m) => [
@@ -554,24 +643,15 @@ const catCafeLounge = defineScene({
       box(0.22, 0.16, 0.18, m, [0.46, 0.62, 0.38]),
     ]);
 
-    // Three Cute Colorable Cats! (Perch cat, sofa cat, rug cat!)
+    // Three Cute Colorable Cats! (Belly-lounging perch kitty, sofa loaf kitty, curled rug kitty!)
     s.part('cat-perch', 'Top Perch Kitty', 'Friends', '#efe5d8', (m) => [
-      sphere(0.24, m, [-1.02, 2.42, -1.78], [1.15, 0.85, 1.0]),
-      sphere(0.16, m, [-0.82, 2.58, -1.68]),
-      cone(0.05, 0.12, 4, m, [-0.86, 2.74, -1.72]),
-      cone(0.05, 0.12, 4, m, [-0.74, 2.74, -1.65]),
+      makeDetailedCat('lounging', [-1.02, 2.27, -1.78], -0.78, 0.96, m),
     ]);
     s.part('cat-sofa', 'Sofa Kitty', 'Friends', '#e8dfd4', (m) => [
-      sphere(0.26, m, [0.85, 0.7, -1.42], [1.25, 0.78, 0.95]),
-      sphere(0.16, m, [1.14, 0.8, -1.38]),
-      cone(0.05, 0.12, 4, m, [1.1, 0.96, -1.44]),
-      cone(0.05, 0.12, 4, m, [1.2, 0.96, -1.32]),
+      makeDetailedCat('loaf', [0.85, 0.58, -1.42], -1.2, 1.0, m),
     ]);
     s.part('cat-rug', 'Sleepy Rug Kitty', 'Friends', '#f2e8dc', (m) => [
-      sphere(0.25, m, [-0.55, 0.22, 1.32], [1.2, 0.76, 0.96]),
-      sphere(0.15, m, [-0.28, 0.3, 1.36]),
-      cone(0.05, 0.11, 4, m, [-0.32, 0.44, 1.3]),
-      cone(0.05, 0.11, 4, m, [-0.22, 0.44, 1.42]),
+      makeDetailedCat('curled', [-0.55, 0.05, 1.32], 0.35, 1.0, m),
     ]);
 
     // Cat food bowls + cozy cat bed + left cafe window
@@ -579,12 +659,10 @@ const catCafeLounge = defineScene({
       cylinder(0.16, 0.18, 0.1, 14, m, [-1.85, 0.05, 0.45]),
       cylinder(0.16, 0.18, 0.1, 14, m, [-1.85, 0.05, 0.88]),
     ], { roughness: 0.4 });
-    s.part('cafe-window', 'Cafe Window', 'Room', '#e0d6c8', (m) => [
-      box(0.16, 1.55, 1.85, m, [-2.36, 2.02, 0.65]),
-    ]);
+    s.part('cafe-window', 'Cafe Window', 'Room', '#e0d6c8', (m) => makeWindowFrame('left', cafeWin, m));
     s.part('cafe-window-sky', 'Sunny Window', 'Room', '#dde8f0', (m) => [
-      box(0.08, 1.34, 1.62, m, [-2.31, 2.02, 0.65]),
-    ], { roughness: 0.25 });
+      box(0.04, 1.34, 1.62, m, [-2.55, 2.02, 0.65]),
+    ], { roughness: 0.22, opacity: 0.26 });
 
     // Hanging Paper Globe Pendant + Potted Catnip
     s.part('cafe-pendant', 'Cafe Globe Lamp', 'Lighting', '#f6efe4', (m) => [

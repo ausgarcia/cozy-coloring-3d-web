@@ -1,6 +1,6 @@
 import type { SceneDefinition } from '../types';
 import { box, cone, cylinder, sphere, torus } from './geometryHelpers';
-import { addCutawayWalls, defineScene, makePlantParts } from './sceneKit';
+import { addCutawayWalls, defineScene, makePlantParts, makeWindowFrame } from './sceneKit';
 
 /** 1. Rainy Attic Loft */
 const rainyAtticLoft = defineScene({
@@ -23,7 +23,14 @@ const rainyAtticLoft = defineScene({
     backdropColor: '#101424',
   },
   populate(s) {
-    addCutawayWalls(s, { floorLabel: 'Attic Planks', leftLabel: 'Gable Wall', backLabel: 'Skylight Wall', wallHeight: 3.7 });
+    const atticWin = { center: 0.55, width: 1.72, yCenter: 2.25, height: 1.32 };
+    addCutawayWalls(s, {
+      floorLabel: 'Attic Planks',
+      leftLabel: 'Gable Wall',
+      backLabel: 'Skylight Wall',
+      wallHeight: 3.7,
+      backWindow: atticWin,
+    });
 
     // Exposed roof rafters
     s.part('rafters', 'Timber Rafters', 'Room', '#ddd3c6', (m) => [
@@ -34,18 +41,11 @@ const rainyAtticLoft = defineScene({
       box(5.2, 0.18, 0.18, m, [0, 3.55, 1.05]),
     ]);
 
-    // Skylight window frame & rainy glass
-    s.part('skylight-frame', 'Skylight Frame', 'Room', '#e0d6c8', (m) => [
-      box(1.9, 0.12, 0.16, m, [0.55, 2.95, -2.35]),
-      box(1.9, 0.12, 0.16, m, [0.55, 1.55, -2.35]),
-      box(0.12, 1.45, 0.16, m, [-0.34, 2.25, -2.35]),
-      box(0.12, 1.45, 0.16, m, [1.44, 2.25, -2.35]),
-      box(0.08, 1.4, 0.12, m, [0.55, 2.25, -2.35]),
-      box(1.8, 0.08, 0.12, m, [0.55, 2.25, -2.35]),
-    ]);
+    // Skylight window frame & translucent rainy glass
+    s.part('skylight-frame', 'Skylight Frame', 'Room', '#e0d6c8', (m) => makeWindowFrame('back', atticWin, m));
     s.part('skylight-glass', 'Rainy Sky Glass', 'Room', '#dce4ec', (m) => [
-      box(1.72, 1.32, 0.06, m, [0.55, 2.25, -2.4]),
-    ], { roughness: 0.3 });
+      box(1.72, 1.32, 0.04, m, [0.55, 2.25, -2.55]),
+    ], { roughness: 0.22, opacity: 0.28 });
 
     // Braided oval rug
     s.part('rug', 'Braided Rug', 'Decor', '#ece3d8', (m) => [
@@ -208,9 +208,9 @@ const sunlitGreenhouse = defineScene({
       box(0.12, 0.12, 5.1, m, [0.85, 3.65, 0]),
     ], { metalness: 0.25 });
     s.part('glass-panes', 'Glass Panes', 'Room', '#e2ecef', (m) => [
-      box(0.05, 2.4, 5.0, m, [-2.54, 2.3, 0]),
-      box(5.0, 2.4, 0.05, m, [0, 2.3, -2.54]),
-    ], { roughness: 0.22 });
+      box(0.04, 2.4, 5.0, m, [-2.54, 2.3, 0]),
+      box(5.0, 2.4, 0.04, m, [0, 2.3, -2.54]),
+    ], { roughness: 0.2, opacity: 0.24 });
 
     // Wooden potting bench along back wall
     s.part('potting-bench', 'Potting Bench', 'Furniture', '#e0d5c5', (m) => [
@@ -296,20 +296,35 @@ const sunlitGreenhouse = defineScene({
 
     // Cozy wicker chair + cushion + mini wheelbarrow
     s.part('garden-chair', 'Wicker Chair', 'Furniture', '#e6dccd', (m) => [
-      cylinder(0.48, 0.42, 0.12, 18, m, [1.45, 0.56, 0.65]),
-      cylinder(0.52, 0.48, 0.62, 18, m, [1.56, 0.88, 0.55], [0, 0, 0.12]),
-      cylinder(0.05, 0.05, 0.55, 8, m, [1.18, 0.28, 0.4]),
-      cylinder(0.05, 0.05, 0.55, 8, m, [1.72, 0.28, 0.4]),
-      cylinder(0.05, 0.05, 0.55, 8, m, [1.18, 0.28, 0.9]),
-      cylinder(0.05, 0.05, 0.55, 8, m, [1.72, 0.28, 0.9]),
+      // Round seat
+      cylinder(0.46, 0.42, 0.1, 18, m, [1.45, 0.52, 0.65]),
+      // 4 legs
+      cylinder(0.045, 0.04, 0.52, 8, m, [1.2, 0.26, 0.4]),
+      cylinder(0.045, 0.04, 0.52, 8, m, [1.7, 0.26, 0.4]),
+      cylinder(0.045, 0.04, 0.52, 8, m, [1.2, 0.26, 0.9]),
+      cylinder(0.045, 0.04, 0.52, 8, m, [1.7, 0.26, 0.9]),
+      // Open slatted curved backrest facing into the greenhouse (-X, -Z)
+      box(0.08, 0.58, 0.12, m, [1.82, 0.84, 0.65], [0, 0, -0.14]),
+      box(0.08, 0.56, 0.12, m, [1.73, 0.83, 0.93], [0, -0.58, -0.14]),
+      box(0.12, 0.58, 0.08, m, [1.45, 0.84, 1.02], [0.14, 0, 0]),
+      box(0.08, 0.52, 0.1, m, [1.74, 0.8, 0.38], [0, 0.55, -0.1]),
+      box(0.1, 0.52, 0.08, m, [1.18, 0.8, 0.94], [0.1, -0.55, 0]),
+      // Top wicker rim connecting the backrest posts
+      box(0.1, 0.08, 0.62, m, [1.84, 1.12, 0.68], [0, 0, 0]),
+      box(0.62, 0.08, 0.1, m, [1.48, 1.12, 1.04], [0, 0, 0]),
+      box(0.1, 0.08, 0.34, m, [1.72, 1.12, 0.92], [0, 0.78, 0]),
     ]);
     s.part('chair-cushion', 'Chair Cushion', 'Decor', '#f1e9dd', (m) => [
-      cylinder(0.42, 0.42, 0.12, 18, m, [1.42, 0.66, 0.68]),
+      cylinder(0.39, 0.4, 0.12, 18, m, [1.44, 0.62, 0.65]),
     ], { roughness: 0.92 });
 
-    // Wooden wheelbarrow / garden crate
+    // Wooden garden crate + potted bonsai tree with visible gnarled stem
     s.part('garden-crate', 'Garden Crate', 'Props', '#dfd4c6', (m) => [
       box(0.88, 0.42, 0.62, m, [-0.15, 0.21, 1.55], [0, 0.22, 0]),
+      // Soil mound & gnarled bonsai trunk rising into the canopy
+      cylinder(0.24, 0.28, 0.08, 12, m, [-0.15, 0.44, 1.55]),
+      cylinder(0.065, 0.095, 0.36, 10, m, [-0.15, 0.62, 1.55], [0.08, 0, -0.14]),
+      cylinder(0.045, 0.06, 0.22, 8, m, [-0.04, 0.72, 1.52], [0, 0, -0.52]),
     ]);
     const cratePlant = makePlantParts(-0.15, 0.36, 1.55, 0.72);
     s.part('crate-flowers', 'Potted Blooms', 'Plants', '#eee3da', cratePlant.leaves);
@@ -355,35 +370,56 @@ const firesideCabin = defineScene({
     backdropColor: '#14111a',
   },
   populate(s) {
-    addCutawayWalls(s, { floorLabel: 'Pine Planks', leftLabel: 'Log Left Wall', backLabel: 'Log Back Wall', wallHeight: 3.65 });
+    const cabinWin = { center: 0.35, width: 1.42, yCenter: 2.05, height: 1.28 };
+    addCutawayWalls(s, {
+      floorLabel: 'Pine Planks',
+      leftLabel: 'Log Left Wall',
+      backLabel: 'Log Back Wall',
+      wallHeight: 3.65,
+      leftWindow: cabinWin,
+    });
 
-    // Horizontal log beams along walls
+    // Consistent horizontal timber beams on BOTH walls (lower dado rail below window + top crown beam above window)
     s.part('log-trim', 'Timber Beams', 'Room', '#ddd1c2', (m) => [
-      cylinder(0.14, 0.14, 5.2, 10, m, [-2.38, 1.1, 0], [Math.PI / 2, 0, 0]),
-      cylinder(0.14, 0.14, 5.2, 10, m, [-2.38, 2.3, 0], [Math.PI / 2, 0, 0]),
-      cylinder(0.14, 0.14, 5.2, 10, m, [0, 3.45, -2.38], [0, 0, Math.PI / 2]),
+      // Left wall: lower beam (y=0.95) & top crown beam (y=3.45)
+      cylinder(0.13, 0.13, 5.2, 10, m, [-2.38, 0.95, 0], [Math.PI / 2, 0, 0]),
+      cylinder(0.13, 0.13, 5.2, 10, m, [-2.38, 3.45, 0], [Math.PI / 2, 0, 0]),
+      // Back wall: matching lower beam (flanking the stone fireplace) & top crown beam (y=3.45)
+      cylinder(0.13, 0.13, 1.5, 10, m, [-1.8, 0.95, -2.38], [0, 0, Math.PI / 2]),
+      cylinder(0.13, 0.13, 2.0, 10, m, [1.62, 0.95, -2.38], [0, 0, Math.PI / 2]),
+      cylinder(0.13, 0.13, 5.2, 10, m, [0, 3.45, -2.38], [0, 0, Math.PI / 2]),
     ]);
 
-    // Stone fireplace hearth & chimney
+    // Stone fireplace hearth & chimney with a real recessed open firebox
     s.part('hearth', 'Stone Fireplace', 'Room', '#dfdcd8', (m) => [
+      // Raised stone hearth slab
       box(1.9, 0.24, 1.15, m, [-0.2, 0.12, -1.85]),
-      box(1.65, 1.65, 0.88, m, [-0.2, 0.94, -1.96]),
+      // Left & right stone surround pillars flanking the open firebox
+      box(0.4, 1.52, 0.88, m, [-0.825, 1.0, -1.96]),
+      box(0.4, 1.52, 0.88, m, [0.425, 1.0, -1.96]),
+      // Stone lintel above the firebox opening (y=1.10..1.76)
+      box(1.65, 0.66, 0.88, m, [-0.2, 1.43, -1.96]),
+      // Recessed stone back wall of the firebox
+      box(0.88, 0.9, 0.16, m, [-0.2, 0.68, -2.32]),
+      // Chimney breast above mantel
       box(1.12, 2.0, 0.72, m, [-0.2, 2.65, -2.02]),
     ], { roughness: 0.92 });
     s.part('mantel', 'Wood Mantel', 'Furniture', '#ded2c3', (m) => [
       box(1.86, 0.16, 0.98, m, [-0.2, 1.78, -1.92]),
     ]);
     s.part('firebox', 'Firebox & Logs', 'Lighting', '#d4cdc6', (m) => [
-      box(0.86, 0.72, 0.56, m, [-0.2, 0.56, -1.68]),
-      cylinder(0.09, 0.09, 0.62, 10, m, [-0.2, 0.36, -1.6], [0, 0.3, Math.PI / 2]),
-      cylinder(0.09, 0.09, 0.62, 10, m, [-0.2, 0.42, -1.64], [0, -0.35, Math.PI / 2]),
+      // Recessed iron fireback + hearth grate + crossed firewood logs inside the opening
+      box(0.82, 0.82, 0.06, m, [-0.2, 0.66, -2.2]),
+      box(0.66, 0.05, 0.34, m, [-0.2, 0.27, -1.82]),
+      cylinder(0.085, 0.085, 0.6, 10, m, [-0.2, 0.37, -1.82], [0, 0.32, Math.PI / 2]),
+      cylinder(0.085, 0.085, 0.6, 10, m, [-0.2, 0.43, -1.86], [0, -0.35, Math.PI / 2]),
     ]);
     s.part('flames', 'Crackling Fire', 'Lighting', '#f7e5c6', (m) => [
-      cone(0.22, 0.48, 8, m, [-0.2, 0.66, -1.6]),
-      cone(0.16, 0.36, 8, m, [-0.36, 0.58, -1.58], [0, 0, 0.2]),
-      cone(0.16, 0.36, 8, m, [-0.04, 0.58, -1.58], [0, 0, -0.2]),
+      cone(0.2, 0.46, 8, m, [-0.2, 0.68, -1.82]),
+      cone(0.14, 0.34, 8, m, [-0.35, 0.6, -1.78], [0, 0, 0.2]),
+      cone(0.14, 0.34, 8, m, [-0.05, 0.6, -1.78], [0, 0, -0.2]),
     ]);
-    s.bulb([-0.2, 0.65, -1.52], 0.13);
+    s.bulb([-0.2, 0.68, -1.72], 0.12);
 
     // Firewood rack + logs beside hearth
     s.part('wood-rack', 'Firewood Rack', 'Props', '#dbd2c7', (m) => [
@@ -398,31 +434,51 @@ const firesideCabin = defineScene({
       cylinder(0.11, 0.11, 0.58, 10, m, [1.48, 0.46, -1.95], [Math.PI / 2, 0, 0]),
     ]);
 
-    // Pine window on left wall
-    s.part('cabin-window', 'Cabin Window', 'Room', '#e0d6c8', (m) => [
-      box(0.16, 1.45, 1.6, m, [-2.36, 2.05, 0.35]),
-    ]);
+    // Pine window on left wall (real cut-through opening + hollow frame + translucent glass)
+    s.part('cabin-window', 'Cabin Window', 'Room', '#e0d6c8', (m) => makeWindowFrame('left', cabinWin, m));
     s.part('snow-view', 'Snowy Pine View', 'Room', '#dde5ee', (m) => [
-      box(0.08, 1.24, 1.38, m, [-2.31, 2.05, 0.35]),
-    ], { roughness: 0.35 });
+      box(0.04, 1.28, 1.42, m, [-2.55, 2.05, 0.35]),
+    ], { roughness: 0.25, opacity: 0.26 });
 
     // Woven cabin rug
     s.part('cabin-rug', 'Woven Cabin Rug', 'Decor', '#ece3d7', (m) => [
       box(2.8, 0.05, 2.2, m, [0.15, 0.025, 0.65]),
     ], { roughness: 0.96 });
 
-    // Plush wingback armchair + ottoman + plaid throw
+    // Plush wingback armchair + ottoman + plaid throw (exact rotated local frame facing the hearth)
+    const chX = -1.15;
+    const chZ = 0.85;
+    const chRy = -0.4;
+    const chCos = Math.cos(chRy);
+    const chSin = Math.sin(chRy);
+    const chPt = (lx: number, ly: number, lz: number): [number, number, number] => [
+      chX + lx * chCos + lz * chSin,
+      ly,
+      chZ - lx * chSin + lz * chCos,
+    ];
     s.part('wingback', 'Wingback Chair', 'Furniture', '#eae0d4', (m) => [
-      box(1.18, 0.38, 1.12, m, [-1.15, 0.44, 0.85], [0, 0.45, 0]),
-      box(1.18, 1.05, 0.26, m, [-1.45, 1.02, 1.22], [0, 0.45, 0]),
-      box(0.22, 0.68, 1.02, m, [-1.62, 0.72, 0.65], [0, 0.45, 0]),
-      box(0.22, 0.68, 1.02, m, [-0.68, 0.72, 1.05], [0, 0.45, 0]),
+      // Seat cushion + base
+      box(1.16, 0.36, 1.06, m, chPt(0, 0.42, 0), [0, chRy, 0]),
+      // High wingback backrest
+      box(1.16, 1.02, 0.24, m, chPt(0, 0.94, 0.44), [0, chRy, 0]),
+      // Left & right armrests
+      box(0.22, 0.62, 0.98, m, chPt(-0.49, 0.64, 0.04), [0, chRy, 0]),
+      box(0.22, 0.62, 0.98, m, chPt(0.49, 0.64, 0.04), [0, chRy, 0]),
+      // 4 sturdy wooden feet
+      cylinder(0.06, 0.045, 0.24, 8, m, chPt(-0.44, 0.12, -0.38)),
+      cylinder(0.06, 0.045, 0.24, 8, m, chPt(0.44, 0.12, -0.38)),
+      cylinder(0.06, 0.045, 0.24, 8, m, chPt(-0.44, 0.12, 0.38)),
+      cylinder(0.06, 0.045, 0.24, 8, m, chPt(0.44, 0.12, 0.38)),
     ], { roughness: 0.9 });
     s.part('chair-pillow', 'Cabin Pillow', 'Decor', '#f3ece2', (m) => [
-      box(0.46, 0.42, 0.18, m, [-1.25, 0.84, 1.02], [-0.15, 0.45, 0]),
+      box(0.46, 0.42, 0.18, m, chPt(0, 0.8, 0.22), [-0.16, chRy, 0]),
     ], { roughness: 0.95 });
     s.part('ottoman', 'Footstool Ottoman', 'Furniture', '#e8dfd3', (m) => [
-      box(0.76, 0.34, 0.62, m, [-0.35, 0.3, 0.45], [0, 0.45, 0]),
+      box(0.76, 0.28, 0.58, m, chPt(0, 0.3, -1.02), [0, chRy, 0]),
+      cylinder(0.045, 0.04, 0.16, 8, m, chPt(-0.28, 0.08, -1.22)),
+      cylinder(0.045, 0.04, 0.16, 8, m, chPt(0.28, 0.08, -1.22)),
+      cylinder(0.045, 0.04, 0.16, 8, m, chPt(-0.28, 0.08, -0.82)),
+      cylinder(0.045, 0.04, 0.16, 8, m, chPt(0.28, 0.08, -0.82)),
     ], { roughness: 0.9 });
 
     // Rustic log coffee table + cocoa pot + 2 mugs
@@ -507,19 +563,30 @@ const rooftopStargazing = defineScene({
       box(5.48, 0.14, 0.46, m, [0, 1.3, -2.52]),
     ]);
 
-    // String-light pergola posts & fairy bulbs
+    // String-light pergola posts, connecting cords & fairy bulbs
     s.part('pergola-posts', 'Lantern Posts', 'Lighting', '#dcd3c7', (m) => [
       cylinder(0.08, 0.09, 2.65, 10, m, [-2.18, 1.32, -2.18]),
       cylinder(0.08, 0.09, 2.65, 10, m, [-2.18, 1.32, 1.95]),
       cylinder(0.08, 0.09, 2.65, 10, m, [1.95, 1.32, -2.18]),
+      // Overhead string cables connecting the 3 posts
+      cylinder(0.02, 0.02, 4.13, 8, m, [-2.18, 2.52, -0.115], [Math.PI / 2, 0, 0]),
+      cylinder(0.02, 0.02, 4.13, 8, m, [-0.115, 2.52, -2.18], [0, 0, Math.PI / 2]),
     ]);
     s.part('string-lights', 'String Lanterns', 'Lighting', '#f4ead8', (m) => [
-      sphere(0.11, m, [-2.18, 2.38, -1.1]),
-      sphere(0.11, m, [-2.18, 2.28, 0.0]),
-      sphere(0.11, m, [-2.18, 2.38, 1.05]),
-      sphere(0.11, m, [-1.1, 2.38, -2.18]),
-      sphere(0.11, m, [0.0, 2.28, -2.18]),
-      sphere(0.11, m, [1.05, 2.38, -2.18]),
+      // Left-wall drop cords + lantern bulbs
+      cylinder(0.012, 0.012, 0.18, 6, m, [-2.18, 2.43, -1.1]),
+      sphere(0.11, m, [-2.18, 2.34, -1.1]),
+      cylinder(0.012, 0.012, 0.28, 6, m, [-2.18, 2.38, 0.0]),
+      sphere(0.11, m, [-2.18, 2.24, 0.0]),
+      cylinder(0.012, 0.012, 0.18, 6, m, [-2.18, 2.43, 1.05]),
+      sphere(0.11, m, [-2.18, 2.34, 1.05]),
+      // Back-wall drop cords + lantern bulbs
+      cylinder(0.012, 0.012, 0.18, 6, m, [-1.1, 2.43, -2.18]),
+      sphere(0.11, m, [-1.1, 2.34, -2.18]),
+      cylinder(0.012, 0.012, 0.28, 6, m, [0.0, 2.38, -2.18]),
+      sphere(0.11, m, [0.0, 2.24, -2.18]),
+      cylinder(0.012, 0.012, 0.18, 6, m, [1.05, 2.43, -2.18]),
+      sphere(0.11, m, [1.05, 2.34, -2.18]),
     ]);
     s.bulb([-1.85, 2.35, -1.85], 0.13);
 
@@ -625,7 +692,14 @@ const cottageKitchen = defineScene({
     backdropColor: '#141522',
   },
   populate(s) {
-    addCutawayWalls(s, { floorLabel: 'Tile Floor', leftLabel: 'Left Wall', backLabel: 'Backsplash Wall', wallHeight: 3.65 });
+    const kitchenWin = { center: 0.25, width: 1.48, yCenter: 2.08, height: 1.22 };
+    addCutawayWalls(s, {
+      floorLabel: 'Tile Floor',
+      leftLabel: 'Left Wall',
+      backLabel: 'Backsplash Wall',
+      wallHeight: 3.65,
+      leftWindow: kitchenWin,
+    });
 
     // Checkered accent tiles
     s.part('checker-tiles', 'Accent Floor Tiles', 'Room', '#ebe3d8', (m) => [
@@ -693,13 +767,11 @@ const cottageKitchen = defineScene({
       cylinder(0.08, 0.08, 0.18, 12, m, [-1.02, 2.61, -2.18]),
     ]);
 
-    // Left kitchen window + curtains
-    s.part('kitchen-window', 'Kitchen Window', 'Room', '#e1d7c9', (m) => [
-      box(0.16, 1.38, 1.65, m, [-2.36, 2.08, 0.25]),
-    ]);
+    // Left kitchen window (real cut-through opening + hollow frame + translucent glass)
+    s.part('kitchen-window', 'Kitchen Window', 'Room', '#e1d7c9', (m) => makeWindowFrame('left', kitchenWin, m));
     s.part('window-pane', 'Window Glass', 'Room', '#dde7ee', (m) => [
-      box(0.08, 1.18, 1.44, m, [-2.31, 2.08, 0.25]),
-    ], { roughness: 0.25 });
+      box(0.04, 1.22, 1.48, m, [-2.55, 2.08, 0.25]),
+    ], { roughness: 0.22, opacity: 0.26 });
 
     // Breadbox & herb pot on left counter
     s.part('breadbox', 'Breadbox', 'Props', '#e7dfd4', (m) => [

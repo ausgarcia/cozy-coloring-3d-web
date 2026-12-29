@@ -1,6 +1,6 @@
 import type { SceneDefinition } from '../types';
 import { box, cone, cylinder, sphere, torus } from './geometryHelpers';
-import { addCutawayWalls, defineScene, makePlantParts } from './sceneKit';
+import { addCutawayWalls, defineScene, makePlantParts, makeWindowFrame } from './sceneKit';
 
 /** 6. Bookshop Nook */
 const bookshopNook = defineScene({
@@ -25,12 +25,34 @@ const bookshopNook = defineScene({
   populate(s) {
     addCutawayWalls(s, { floorLabel: 'Parquet Floor', leftLabel: 'Bookshop Wall', backLabel: 'Gallery Wall', wallHeight: 3.7 });
 
-    // Tall back bookcase + left bookcase
+    // Tall open-front back bookcase + open-front left bookcase
     s.part('bookcase-back', 'Tall Bookcase', 'Furniture', '#dfd4c6', (m) => [
-      box(3.8, 3.15, 0.56, m, [-0.35, 1.58, -2.08]),
+      // Back panel
+      box(3.8, 3.15, 0.08, m, [-0.35, 1.58, -2.32]),
+      // Left, right & center dividers
+      box(0.1, 3.15, 0.54, m, [-2.2, 1.58, -2.08]),
+      box(0.1, 3.15, 0.54, m, [-0.95, 1.58, -2.08]),
+      box(0.1, 3.15, 0.54, m, [0.25, 1.58, -2.08]),
+      box(0.1, 3.15, 0.54, m, [1.5, 1.58, -2.08]),
+      // Top, base & open shelves aligned beneath the book rows
+      box(3.84, 0.1, 0.58, m, [-0.35, 3.14, -2.08]),
+      box(3.8, 0.08, 0.54, m, [-0.35, 2.4, -2.08]),
+      box(3.8, 0.08, 0.54, m, [-0.35, 1.6, -2.08]),
+      box(3.8, 0.08, 0.54, m, [-0.35, 0.82, -2.08]),
+      box(3.84, 0.12, 0.58, m, [-0.35, 0.06, -2.08]),
     ]);
     s.part('bookcase-left', 'Side Bookcase', 'Furniture', '#e2d7c9', (m) => [
-      box(0.56, 2.85, 2.4, m, [-2.08, 1.42, 0.45]),
+      // Back panel against left wall
+      box(0.08, 2.85, 2.4, m, [-2.32, 1.42, 0.45]),
+      // Side walls & center divider
+      box(0.54, 2.85, 0.1, m, [-2.08, 1.42, -0.7]),
+      box(0.54, 2.85, 0.1, m, [-2.08, 1.42, 0.45]),
+      box(0.54, 2.85, 0.1, m, [-2.08, 1.42, 1.6]),
+      // Top, base & open shelves aligned beneath side books
+      box(0.58, 0.1, 2.44, m, [-2.08, 2.84, 0.45]),
+      box(0.54, 0.08, 2.4, m, [-2.08, 2.01, 0.45]),
+      box(0.54, 0.08, 2.4, m, [-2.08, 1.14, 0.45]),
+      box(0.58, 0.12, 2.44, m, [-2.08, 0.06, 0.45]),
     ]);
 
     // Colorable rows of books across 3 tiers (split into 3 distinct colorable groups!)
@@ -47,6 +69,7 @@ const bookshopNook = defineScene({
       box(0.14, 0.44, 0.32, m, [1.05, 2.65, -1.96]),
     ]);
     s.part('books-row-mid', 'Middle Shelf Books', 'Props', '#e6dcd0', (m) => [
+      // Middle shelf row (y=1.60)
       box(0.16, 0.44, 0.32, m, [-1.76, 1.85, -1.96]),
       box(0.14, 0.48, 0.32, m, [-1.54, 1.87, -1.96]),
       box(0.16, 0.42, 0.32, m, [-1.3, 1.84, -1.96]),
@@ -55,8 +78,29 @@ const bookshopNook = defineScene({
       box(0.16, 0.48, 0.32, m, [0.45, 1.87, -1.96]),
       box(0.16, 0.44, 0.32, m, [0.7, 1.85, -1.96]),
       box(0.16, 0.46, 0.32, m, [0.95, 1.86, -1.96]),
+      // Lower shelf row (y=0.82) — encyclopedias & leaning volumes
+      box(0.16, 0.48, 0.34, m, [-1.88, 1.1, -1.96]),
+      box(0.16, 0.46, 0.34, m, [-1.66, 1.09, -1.96]),
+      box(0.14, 0.44, 0.34, m, [-1.45, 1.08, -1.96]),
+      box(0.16, 0.48, 0.34, m, [-0.65, 1.1, -1.96]),
+      box(0.16, 0.46, 0.34, m, [-0.42, 1.09, -1.96]),
+      box(0.16, 0.42, 0.34, m, [-0.18, 1.07, -1.96]),
+      box(0.16, 0.48, 0.34, m, [0.58, 1.1, -1.96]),
+      box(0.16, 0.46, 0.34, m, [0.82, 1.09, -1.96]),
+      box(0.16, 0.44, 0.34, m, [1.06, 1.08, -1.96]),
+      // Bottom shelf row (y=0.12) — tall art folios & horizontal book stacks
+      box(0.18, 0.52, 0.36, m, [-1.86, 0.38, -1.96]),
+      box(0.16, 0.5, 0.36, m, [-1.62, 0.37, -1.96]),
+      box(0.16, 0.48, 0.36, m, [-1.4, 0.36, -1.96]),
+      box(0.52, 0.14, 0.36, m, [-0.35, 0.19, -1.96]),
+      box(0.48, 0.14, 0.34, m, [-0.35, 0.33, -1.96]),
+      box(0.44, 0.12, 0.32, m, [-0.35, 0.46, -1.96]),
+      box(0.18, 0.52, 0.36, m, [0.68, 0.38, -1.96]),
+      box(0.16, 0.48, 0.36, m, [0.92, 0.36, -1.96]),
+      box(0.16, 0.5, 0.36, m, [1.14, 0.37, -1.96]),
     ]);
     s.part('books-side', 'Side Shelf Books', 'Props', '#ece2d5', (m) => [
+      // Top & middle side bookcase rows
       box(0.32, 0.42, 0.16, m, [-1.96, 2.25, -0.35]),
       box(0.32, 0.46, 0.16, m, [-1.96, 2.27, -0.12]),
       box(0.32, 0.4, 0.16, m, [-1.96, 2.24, 0.1]),
@@ -65,6 +109,15 @@ const bookshopNook = defineScene({
       box(0.32, 0.42, 0.16, m, [-1.96, 1.38, -0.25]),
       box(0.32, 0.46, 0.16, m, [-1.96, 1.4, 0.05]),
       box(0.32, 0.44, 0.16, m, [-1.96, 1.39, 0.35]),
+      box(0.32, 0.44, 0.16, m, [-1.96, 1.39, 0.72]),
+      box(0.32, 0.46, 0.16, m, [-1.96, 1.4, 1.02]),
+      // Bottom side bookcase row (y=0.12) — tall folios & stacked volumes
+      box(0.34, 0.52, 0.18, m, [-1.96, 0.38, -0.35]),
+      box(0.34, 0.5, 0.16, m, [-1.96, 0.37, -0.12]),
+      box(0.34, 0.48, 0.16, m, [-1.96, 0.36, 0.1]),
+      box(0.36, 0.14, 0.52, m, [-1.96, 0.19, 0.95]),
+      box(0.34, 0.14, 0.48, m, [-1.96, 0.33, 0.95]),
+      box(0.32, 0.14, 0.44, m, [-1.96, 0.47, 0.95]),
     ]);
 
     // Rolling wooden library ladder + brass rail
@@ -72,8 +125,9 @@ const bookshopNook = defineScene({
       cylinder(0.035, 0.035, 3.8, 10, m, [-0.35, 2.95, -1.72], [0, 0, Math.PI / 2]),
     ], { metalness: 0.45, roughness: 0.3 });
     s.part('ladder', 'Rolling Ladder', 'Furniture', '#e0d5c6', (m) => [
-      box(0.08, 3.05, 0.08, m, [0.05, 1.5, -1.48], [0.16, 0, 0]),
-      box(0.08, 3.05, 0.08, m, [0.58, 1.5, -1.48], [0.16, 0, 0]),
+      // Rails lean top-inward (-X rotation) to hook onto the brass rail at z=-1.72
+      box(0.08, 3.05, 0.08, m, [0.05, 1.5, -1.48], [-0.16, 0, 0]),
+      box(0.08, 3.05, 0.08, m, [0.58, 1.5, -1.48], [-0.16, 0, 0]),
       box(0.56, 0.06, 0.08, m, [0.31, 0.55, -1.32]),
       box(0.56, 0.06, 0.08, m, [0.31, 1.05, -1.4]),
       box(0.56, 0.06, 0.08, m, [0.31, 1.55, -1.48]),
@@ -86,15 +140,29 @@ const bookshopNook = defineScene({
       box(2.85, 0.05, 2.25, m, [-0.15, 0.025, 0.65]),
     ], { roughness: 0.96 });
 
-    // Plush reading armchair + floor book stack
+    // Plush reading armchair + floor book stack (exact rotated local frame facing center room)
+    const rcX = -0.88;
+    const rcZ = 0.72;
+    const rcRy = -0.35;
+    const rcCos = Math.cos(rcRy);
+    const rcSin = Math.sin(rcRy);
+    const rcPt = (lx: number, ly: number, lz: number): [number, number, number] => [
+      rcX + lx * rcCos + lz * rcSin,
+      ly,
+      rcZ - lx * rcSin + lz * rcCos,
+    ];
     s.part('reading-chair', 'Reading Chair', 'Furniture', '#eae0d4', (m) => [
-      box(1.12, 0.38, 1.05, m, [-0.85, 0.42, 0.72], [0, 0.35, 0]),
-      box(1.12, 0.98, 0.24, m, [-1.14, 0.96, 1.06], [0, 0.35, 0]),
-      box(0.2, 0.62, 0.96, m, [-1.3, 0.68, 0.55], [0, 0.35, 0]),
-      box(0.2, 0.62, 0.96, m, [-0.42, 0.68, 0.88], [0, 0.35, 0]),
+      box(1.1, 0.36, 1.02, m, rcPt(0, 0.4, 0), [0, rcRy, 0]),
+      box(1.1, 0.96, 0.24, m, rcPt(0, 0.9, 0.42), [0, rcRy, 0]),
+      box(0.2, 0.58, 0.94, m, rcPt(-0.46, 0.62, 0.04), [0, rcRy, 0]),
+      box(0.2, 0.58, 0.94, m, rcPt(0.46, 0.62, 0.04), [0, rcRy, 0]),
+      cylinder(0.055, 0.04, 0.22, 8, m, rcPt(-0.42, 0.11, -0.36)),
+      cylinder(0.055, 0.04, 0.22, 8, m, rcPt(0.42, 0.11, -0.36)),
+      cylinder(0.055, 0.04, 0.22, 8, m, rcPt(-0.42, 0.11, 0.36)),
+      cylinder(0.055, 0.04, 0.22, 8, m, rcPt(0.42, 0.11, 0.36)),
     ], { roughness: 0.9 });
     s.part('chair-cushion', 'Velvet Cushion', 'Decor', '#f3ece2', (m) => [
-      box(0.46, 0.4, 0.18, m, [-0.95, 0.82, 0.88], [-0.14, 0.35, 0]),
+      box(0.46, 0.4, 0.18, m, rcPt(0, 0.78, 0.22), [-0.15, rcRy, 0]),
     ], { roughness: 0.94 });
     s.part('floor-books', 'Floor Book Stack', 'Props', '#ebe2d6', (m) => [
       box(0.5, 0.12, 0.36, m, [-0.08, 0.09, 1.25], [0, 0.18, 0]),
@@ -313,7 +381,14 @@ const potteryStudio = defineScene({
     backdropColor: '#15141e',
   },
   populate(s) {
-    addCutawayWalls(s, { floorLabel: 'Studio Concrete', leftLabel: 'Brick Studio Wall', backLabel: 'Plaster Wall', wallHeight: 3.65 });
+    const potteryWin = { center: 0.55, width: 1.62, yCenter: 2.05, height: 1.38 };
+    addCutawayWalls(s, {
+      floorLabel: 'Studio Concrete',
+      leftLabel: 'Brick Studio Wall',
+      backLabel: 'Plaster Wall',
+      wallHeight: 3.65,
+      leftWindow: potteryWin,
+    });
 
     // Electric Kiln in back-left corner with warm glowing peephole
     s.part('kiln-body', 'Ceramic Kiln', 'Furniture', '#e0dcd6', (m) => [
@@ -393,13 +468,11 @@ const potteryStudio = defineScene({
       cylinder(0.24, 0.2, 0.42, 14, m, [1.52, 0.21, 0.78]),
     ]);
 
-    // Left studio window + apron hook + hanging pendant
-    s.part('studio-window', 'Studio Window', 'Room', '#e0d6c8', (m) => [
-      box(0.16, 1.6, 1.85, m, [-2.36, 2.05, 0.55]),
-    ]);
+    // Left studio window (real cut-through opening + hollow frame + translucent glass)
+    s.part('studio-window', 'Studio Window', 'Room', '#e0d6c8', (m) => makeWindowFrame('left', potteryWin, m));
     s.part('window-glass', 'Daylight Glass', 'Room', '#dde7ee', (m) => [
-      box(0.08, 1.38, 1.62, m, [-2.31, 2.05, 0.55]),
-    ], { roughness: 0.28 });
+      box(0.04, 1.38, 1.62, m, [-2.55, 2.05, 0.55]),
+    ], { roughness: 0.22, opacity: 0.26 });
     s.part('apron', 'Potter Apron', 'Decor', '#ece3d7', (m) => [
       box(0.08, 0.95, 0.56, m, [-2.34, 1.32, 1.82]),
     ], { roughness: 0.92 });

@@ -31,13 +31,23 @@ const starryCampsite = defineScene({
       cylinder(1.55, 1.55, 0.04, 24, m, [0.35, 0.02, 0.55]),
     ], { roughness: 0.95 });
 
-    // A-frame canvas tent + interior sleeping bag + entrance flap
+    // A-frame canvas tent + interior sleeping bag + wooden ridgepole & open entrance flaps
     s.part('tent-body', 'A-Frame Tent', 'Shelter', '#efe5d6', (m) => [
-      cone(1.52, 1.75, 4, m, [-1.15, 0.88, -0.85], [0, Math.PI / 4, 0]),
+      // Left & right sloped A-frame canvas panels meeting cleanly at ridge y=1.52
+      box(0.09, 1.82, 1.96, m, [-1.62, 0.76, -0.85], [0, 0, -0.56]),
+      box(0.09, 1.82, 1.96, m, [-0.68, 0.76, -0.85], [0, 0, 0.56]),
+      // Back canvas wall
+      box(1.75, 1.15, 0.08, m, [-1.15, 0.58, -1.78]),
+      box(1.05, 0.55, 0.08, m, [-1.15, 1.18, -1.78]),
     ], { roughness: 0.9 });
     s.part('tent-flap', 'Tent Trim & Flap', 'Shelter', '#e5d8c8', (m) => [
-      box(0.86, 1.1, 0.08, m, [-1.15, 0.56, 0.14]),
-      box(1.96, 0.1, 0.1, m, [-1.15, 1.76, -0.85]),
+      // Wooden ridgepole & front/back upright poles
+      cylinder(0.04, 0.04, 2.12, 8, m, [-1.15, 1.54, -0.85], [Math.PI / 2, 0, 0]),
+      cylinder(0.035, 0.035, 1.56, 8, m, [-1.15, 0.78, 0.14]),
+      cylinder(0.035, 0.035, 1.56, 8, m, [-1.15, 0.78, -1.82]),
+      // Tied-back left & right canvas entrance flaps framing the sleeping bag
+      box(0.28, 1.25, 0.08, m, [-1.62, 0.62, 0.12], [0, 0.35, -0.35]),
+      box(0.28, 1.25, 0.08, m, [-0.68, 0.62, 0.12], [0, -0.35, 0.35]),
     ], { roughness: 0.92 });
     s.part('sleeping-bag', 'Sleeping Bag', 'Props', '#eae0d6', (m) => [
       box(0.74, 0.16, 1.25, m, [-1.15, 0.1, 0.18]),
@@ -420,13 +430,14 @@ const treehouseHideout = defineScene({
       cylinder(0.14, 0.16, 1.25, 10, m, [-1.18, 0.62, 1.88]),
     ]);
 
-    // Cozy treehouse cabin walls + pitched roof on back-right half
+    // Cozy treehouse cabin walls + generously overhanging pitched roof on back-right half
     s.part('cabin-walls', 'Hideout Walls', 'Structure', '#e8dfd2', (m) => [
-      box(1.95, 1.48, 0.16, m, [0.95, 2.08, -1.25]),
-      box(0.16, 1.48, 1.95, m, [1.95, 2.08, -0.32]),
+      box(1.92, 1.44, 0.16, m, [0.96, 2.04, -1.25]),
+      box(0.16, 1.44, 1.92, m, [1.92, 2.04, -0.32]),
     ]);
     s.part('cabin-roof', 'Shingled Roof', 'Structure', '#dfd4c6', (m) => [
-      box(2.35, 0.14, 2.35, m, [0.95, 2.95, -0.32], [0.16, 0, -0.16]),
+      // Gentle single-axis shed pitch sloping forward (+Z) with generous overhang over both walls
+      box(2.58, 0.15, 2.56, m, [1.02, 2.98, -0.25], [0.11, 0, 0]),
     ]);
 
     // Wooden safety railings around open lookout deck
@@ -477,10 +488,12 @@ const treehouseHideout = defineScene({
       torus(0.28, 0.09, m, [0.95, 0.42, 0.55]),
     ]);
     s.part('deck-lantern', 'Treehouse Lantern', 'Lighting', '#f4ead8', (m) => [
-      cylinder(0.13, 0.14, 0.26, 8, m, [0.85, 2.48, 0.95]),
-      cone(0.17, 0.1, 8, m, [0.85, 2.66, 0.95]),
+      // Hanging cord attached directly into front roof overhang
+      cylinder(0.02, 0.02, 0.44, 6, m, [0.85, 2.7, 0.72]),
+      cylinder(0.13, 0.14, 0.26, 8, m, [0.85, 2.38, 0.72]),
+      cone(0.17, 0.1, 8, m, [0.85, 2.55, 0.72]),
     ]);
-    s.bulb([0.85, 2.45, 0.95], 0.11);
+    s.bulb([0.85, 2.36, 0.72], 0.11);
 
     // Mushrooms & bushes on forest floor
     s.part('bushes', 'Forest Bushes', 'Plants', '#dce5d9', (m) => [
