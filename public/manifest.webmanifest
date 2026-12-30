@@ -4,6 +4,7 @@
   "description": "A cozy, chill isometric 3D diorama coloring game with customizable lighting.",
   "start_url": "./",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#121524",
   "theme_color": "#121524",
   "icons": [
